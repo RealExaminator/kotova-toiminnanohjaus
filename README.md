@@ -2,7 +2,7 @@
 
 Demo: [https://realexaminator.github.io/kotova-toiminnanohjaus/](https://realexaminator.github.io/kotova-toiminnanohjaus/)
 
-Selaimessa kokeiltava minidemo siivousyrityksen päivittäiseen työnjohtoon. Ei kirjautumista, ei API-avainta, ei yhteyttä oikeisiin järjestelmiin. Kaikki esimerkkidata on kuvitteellista. Lähdekoodi: [https://github.com/RealExaminator/kotova-toiminnanohjaus](https://github.com/RealExaminator/kotova-toiminnanohjaus).
+Selaimessa kokeiltava minidemo siivousyrityksen päivittäiseen toiminnanohjaukseen. Sovellusta voi kokeilla ilman kirjautumista tai API-avaimia, eikä sillä ole yhteyttä oikeisiin järjestelmiin. Kaikki demossa käytetty esimerkkidata on kuvitteellista. Lähdekoodi: [https://github.com/RealExaminator/kotova-toiminnanohjaus](https://github.com/RealExaminator/kotova-toiminnanohjaus).
 
 ## Käynnistys
 
@@ -34,16 +34,16 @@ Sovellus aukeaa suomeksi. Kielen voi vaihtaa yläpalkista (FI / EN).
 4. Avaa **Pohjola Medical Centerin** iltavuoro. Sille ei löydy automaattista tuuraajaa. Syy (pätevyys tai työaika) ja päällekkäiset vuorot näytetään, eikä vuoroa kohdisteta väkisin.
 5. **Palauta demotiedot** sivupalkista palauttaa alkutilan.
 
-Muutokset tallentuvat tämän selaimen LocalStorageen (`kotova_operations_state_v1`).
+Muutokset tallentuvat tämän selaimen localStorageen (`kotova_operations_state_v1`).
 
 ## Lyhyt kuvaus
 
 **Ongelma.** Siivousyrityksen esihenkilön pitää nähdä, kuka on tänään paikalla ja mitkä vuorot ovat auki. Kun työntekijä ilmoittaa äkillisesti poissaolevaksi, päivä pitää järjestää uudelleen ilman, että historia katoaa tai joku päätyy kahteen vuoroon samaan aikaan.
 
-**Ratkaisu.** Demo keskittyy siihen aamuun, jolloin joku ilmoittaa poissaoloista. Kirjaus vapauttaa kyseisen päivän suunnitellut ja käynnissä olevat vuorot. Tuuraajaehdokkaat järjestetään käytettävyyden, sopimustuntien, pakollisen pätevyyden ja päällekkäisyyksien mukaan. Jos sopivaa tuuraajaa ei ole, syyt näytetään eikä vuoroa kohdisteta väkisin. Merkitty tuuraaja pitää alkuperäisen tekijän tallessa. Vuorot, tehtävät, työntekijät ja asiakkaat ovat samassa näkymässä, jotta päätös tehdään päivän tilanteesta eikä erillisestä lomakkeesta.
+**Ratkaisu.** Demo keskittyy tilanteeseen, jossa työntekijä ilmoittaa äkillisesti olevansa poissa ja esihenkilön täytyy järjestää päivän työvuorot uudelleen. Kirjaus vapauttaa kyseisen päivän suunnitellut ja käynnissä olevat vuorot. Tuuraajaehdokkaat järjestetään käytettävyyden, sopimustuntien, pakollisen pätevyyden ja päällekkäisyyksien mukaan. Jos sopivaa tuuraajaa ei ole, syyt näytetään eikä vuoroa kohdisteta väkisin. Merkitty tuuraaja pitää alkuperäisen tekijän tallessa. Vuorot, tehtävät, työntekijät ja asiakkaat ovat samassa näkymässä, jotta päätös tehdään päivän tilanteesta eikä erillisestä lomakkeesta.
 
-**Valinnat.** React, TypeScript ja Vite. Tila on selaimen LocalStoragessa, joten demoa voi kokeilla ilman palvelinta ja ilman oikeita henkilötietoja. Kohdistussäännöt ovat yhdessä paikassa: työaika, päällekkäisyys ja Medical Hygiene -pätevyys tarkistetaan ennen kuin tuuraaja voidaan merkitä. Käyttöliittymä on suomeksi ja englanniksi.
+**Valinnat.** React, TypeScript ja Vite. Tila on selaimen localStoragessa, joten demoa voi kokeilla ilman palvelinta ja ilman oikeita henkilötietoja. Kohdistussäännöt ovat yhdessä paikassa: työaika, päällekkäisyys ja hygieniapätevyys tarkistetaan ennen kuin tuuraaja voidaan merkitä. Käyttöliittymä on suomeksi ja englanniksi.
 
 **Testaus.** Kävin läpi yleiskatsauksen, työvuorot, tehtävät, työntekijät, asiakkaat ja poikkeamat. Merkitsin Mikko Virtasen poissaolevaksi, kohdistin vapautuneen vuoron sopivalle tuuraajalle ja tarkistin Pohjolan iltavuoron, jolle tuuraajaa ei löydy. Kieli, poissaolo ja kohdistus säilyvät selaimen päivityksen yli. Demotietojen palautus tyhjentää kokeilun. `npm run build` tuottaa staattisen version.
 
-**Keskeneräistä.** Tila on yhden selaimen paikallinen, ei monen käyttäjän palvelu. Ei kirjautumista, palkanlaskentaa eikä yhteyttä henkilöstö- tai asiakasjärjestelmään. Puhelimen kapea näkymä on toteutettu (valikko, listat, lomakkeet) ja testattu, mutta demoa ei ole käyty läpi tabletilla.
+**Tunnetut rajoitukset.** Tiedot tallentuvat paikallisesti yhteen selaimeen, joten kyseessä ei ole monen käyttäjän palvelu. Demossa ei ole kirjautumista, palkanlaskentaa eikä integraatioita henkilöstö- tai asiakasjärjestelmiin. Mobiilinäkymä on toteutettu ja testattu (valikko, listat ja lomakkeet), mutta tabletinäkymää ei ole erikseen testattu.
