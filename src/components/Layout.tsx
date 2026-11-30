@@ -155,7 +155,7 @@ export function Layout({
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 pb-3" aria-label="Main navigation">
+      <nav className="flex-1 overflow-y-auto px-2 pb-3" aria-label={t.common.mainNav}>
         {groups.map((group) => (
           <div key={group.id} className="mt-3 first:mt-1">
             <p className="px-2 pb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-faint">
@@ -248,7 +248,7 @@ export function Layout({
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               className="btn btn-secondary btn-icon lg:hidden"
-              aria-label="Open navigation menu"
+              aria-label={t.common.openMenu}
             >
               <Menu className="h-4 w-4" />
             </button>

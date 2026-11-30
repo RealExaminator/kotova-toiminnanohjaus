@@ -473,7 +473,7 @@ export default function App() {
         onCancel={() => setResetDialogOpen(false)}
       />
 
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <ToastContainer toasts={toasts} lang={lang} onDismiss={dismissToast} />
     </>
   );
 }

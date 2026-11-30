@@ -17,7 +17,7 @@ import type {
   NavSection,
   ShiftStatus,
 } from '../types/operations';
-import { localizeTaskName, translations } from '../i18n/translations';
+import { localizeTaskName, localizeText, translations } from '../i18n/translations';
 import {
   formatDisplayDate,
   shiftDateByDays,
@@ -274,7 +274,7 @@ export function ShiftsPage({
                           </span>
                         </td>
                         <td className="hidden max-w-[180px] truncate text-[12px] lg:table-cell">
-                          {customer?.locationName ?? '—'}
+                          {customer ? localizeText(customer.locationName, lang) : '—'}
                         </td>
                         <td className="whitespace-nowrap">
                           {employee ? (

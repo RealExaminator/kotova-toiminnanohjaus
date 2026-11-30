@@ -1,4 +1,5 @@
-import { ArrowRight, CheckCircle2, UserMinus } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, CheckCircle2, ChevronRight, UserMinus } from 'lucide-react';
 import type {
   AbsenceRecord,
   CleaningShift,
@@ -8,7 +9,7 @@ import type {
   Language,
   NavSection,
 } from '../types/operations';
-import { localizeTaskName, translations } from '../i18n/translations';
+import { localizeTaskName, localizeText, translations } from '../i18n/translations';
 import {
   availabilityDotClass,
   ShiftStatusIndicator,
@@ -25,6 +26,8 @@ interface OverviewPageProps {
   onNavigate: (section: NavSection, focusId?: string) => void;
   onOpenMarkAbsent: (employee?: Employee) => void;
 }
+
+type RosterFilter = 'all' | 'working' | 'available' | 'absent' | 'unassigned';
 
 const availabilityRank: Record<EmployeeAvailability, number> = {
   absent: 0,
@@ -44,6 +47,7 @@ export function OverviewPage({
   onOpenMarkAbsent,
 }: OverviewPageProps) {
   const t = translations[lang];
+  const [rosterFilter, setRosterFilter] = useState<RosterFilter>('all');
 
   const todayShifts = shifts
     .filter((s) => s.date === todayDate)
@@ -67,9 +71,30 @@ export function OverviewPage({
   const availableCount = employees.filter((e) => e.availability === 'available').length;
   const openExceptionsCount = unassignedToday.length + absentEmployeesToday.length;
 
+  const unassignedEmployeeIds = new Set(
+    unassignedToday
+      .map((shift) => shift.originalEmployeeId)
+      .filter((id): id is string => Boolean(id))
+  );
+
   const roster = [...employees].sort(
     (a, b) => availabilityRank[a.availability] - availabilityRank[b.availability]
   );
+
+  const filteredRoster = roster.filter((emp) => {
+    if (rosterFilter === 'working') return workingTodayIds.has(emp.id);
+    if (rosterFilter === 'available') return emp.availability === 'available';
+    if (rosterFilter === 'absent') return absentEmployeesToday.some((person) => person.id === emp.id);
+    if (rosterFilter === 'unassigned') return unassignedEmployeeIds.has(emp.id);
+    return true;
+  });
+
+  const availabilityFilters: Array<{ id: RosterFilter; label: string; value: number }> = [
+    { id: 'working', label: t.dashboard.workingToday, value: workingTodayIds.size },
+    { id: 'available', label: t.availability.available, value: availableCount },
+    { id: 'absent', label: t.availability.absent, value: absentEmployeesToday.length },
+    { id: 'unassigned', label: t.shiftStatus.unassigned, value: unassignedToday.length },
+  ];
 
   const summary = [
     {
@@ -135,13 +160,16 @@ export function OverviewPage({
               key={item.label}
               type="button"
               onClick={item.onClick}
-              className={`px-4 py-3 text-left transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent ${
+              className={`stat-link px-4 py-3 text-left ${
                 index < 2 ? 'border-b border-line lg:border-b-0' : ''
               } ${index % 2 === 0 ? 'border-r border-line lg:border-r-0' : ''}`}
             >
-              <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
-                {item.label}
-              </p>
+              <span className="flex items-start justify-between gap-2">
+                <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
+                  {item.label}
+                </p>
+                <ChevronRight className="stat-link-icon" aria-hidden="true" />
+              </span>
               <p
                 className={`mt-1 text-[1.65rem] font-semibold leading-none tracking-[-0.03em] tabular-nums ${
                   item.tone === 'alert' ? 'text-warn' : 'text-ink'
@@ -208,11 +236,14 @@ export function OverviewPage({
                             {employee ? employee.name : t.common.unassigned}
                           </p>
                         </div>
-                        <div className="flex shrink-0 flex-col items-end gap-1">
-                          <span className="font-mono text-[11px] text-ink-2 tabular-nums">
-                            {shift.startTime}–{shift.endTime}
+                        <div className="flex shrink-0 items-start gap-1.5">
+                          <span className="flex flex-col items-end gap-1">
+                            <span className="font-mono text-[11px] text-ink-2 tabular-nums">
+                              {shift.startTime}–{shift.endTime}
+                            </span>
+                            <ShiftStatusIndicator status={shift.status} lang={lang} />
                           </span>
-                          <ShiftStatusIndicator status={shift.status} lang={lang} />
+                          <ChevronRight className="row-chevron mt-0.5" aria-hidden="true" />
                         </div>
                       </button>
                     </li>
@@ -243,7 +274,7 @@ export function OverviewPage({
                               ? onNavigate('exceptions', shift.id)
                               : onNavigate('shifts')
                           }
-                          className={`cursor-pointer ${
+                          className={`is-clickable ${
                             shift.status === 'unassigned' ? 'is-alert' : ''
                           }`}
                         >
@@ -257,13 +288,16 @@ export function OverviewPage({
                             </span>
                           </td>
                           <td className="hidden text-[12px] lg:table-cell">
-                            {customer?.locationName ?? '—'}
+                            {customer ? localizeText(customer.locationName, lang) : '—'}
                           </td>
                           <td className={employee ? 'text-ink' : 'font-medium text-warn'}>
                             {employee ? employee.name : t.common.unassigned}
                           </td>
                           <td className="text-right">
-                            <ShiftStatusIndicator status={shift.status} lang={lang} />
+                            <span className="inline-flex items-center justify-end gap-1.5">
+                              <ShiftStatusIndicator status={shift.status} lang={lang} />
+                              <ChevronRight className="row-chevron" aria-hidden="true" />
+                            </span>
                           </td>
                         </tr>
                       );
@@ -279,30 +313,40 @@ export function OverviewPage({
           <section className="panel overflow-hidden">
             <div className="panel-header">
               <h2>{t.dashboard.availabilityTitle}</h2>
-              <button type="button" onClick={() => onNavigate('employees')} className="text-link">
+              <button
+                type="button"
+                aria-pressed={rosterFilter === 'all'}
+                onClick={() => setRosterFilter('all')}
+                className={`filter-chip ${rosterFilter === 'all' ? 'is-on' : ''}`}
+              >
                 {t.common.viewAll}
               </button>
             </div>
-            <dl className="grid grid-cols-2 border-b border-line">
-              {[
-                { label: t.dashboard.workingToday, value: workingTodayIds.size },
-                { label: t.availability.available, value: availableCount },
-                { label: t.availability.absent, value: absentEmployeesToday.length },
-                { label: t.shiftStatus.unassigned, value: unassignedToday.length },
-              ].map((item, index) => (
-                <div
-                  key={item.label}
-                  className={`flex items-baseline justify-between gap-2 px-3.5 py-1.5 ${
+            <div className="grid grid-cols-2 border-b border-line" role="group" aria-label={t.dashboard.availabilityTitle}>
+              {availabilityFilters.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={rosterFilter === item.id}
+                  onClick={() =>
+                    setRosterFilter((current) => (current === item.id ? 'all' : item.id))
+                  }
+                  className={`filter-stat ${rosterFilter === item.id ? 'is-on' : ''} ${
                     index % 2 === 0 ? 'border-r border-line' : ''
                   } ${index < 2 ? 'border-b border-line' : ''}`}
                 >
-                  <dt className="text-[11px] leading-snug text-muted">{item.label}</dt>
-                  <dd className="text-[13px] font-semibold tabular-nums text-ink">{item.value}</dd>
-                </div>
+                  <span className="text-[11px] leading-snug text-muted">{item.label}</span>
+                  <span className="text-[13px] font-semibold tabular-nums text-ink">{item.value}</span>
+                </button>
               ))}
-            </dl>
+            </div>
+            {filteredRoster.length === 0 ? (
+              <div className="empty-state">
+                <p>{t.common.noResults}</p>
+              </div>
+            ) : (
             <ul className="max-h-[280px] overflow-y-auto">
-              {roster.map((emp) => (
+              {filteredRoster.map((emp) => (
                 <li key={emp.id}>
                   <button
                     type="button"
@@ -318,16 +362,18 @@ export function OverviewPage({
                         {emp.name}
                       </span>
                       <span className="block truncate text-[11px] text-muted">
-                        {emp.role}
+                        {localizeText(emp.role, lang)}
                       </span>
                     </span>
                     <span className="shrink-0 font-mono text-[11px] text-muted tabular-nums">
                       {emp.workHours.start}–{emp.workHours.end}
                     </span>
+                    <ChevronRight className="row-chevron" aria-hidden="true" />
                   </button>
                 </li>
               ))}
             </ul>
+            )}
           </section>
 
           <section className="panel overflow-hidden">
@@ -370,12 +416,15 @@ export function OverviewPage({
                             {cust?.name}
                           </span>
                           <span className="block truncate text-[11px] text-muted">
-                            {cust?.locationName}
+                            {cust ? localizeText(cust.locationName, lang) : ''}
                             {origEmp ? ` · ${origEmp.name}` : ''}
                           </span>
                         </span>
-                        <span className="shrink-0 font-mono text-[11px] text-warn tabular-nums">
-                          {shift.startTime}–{shift.endTime}
+                        <span className="flex shrink-0 items-center gap-1">
+                          <span className="font-mono text-[11px] text-warn tabular-nums">
+                            {shift.startTime}–{shift.endTime}
+                          </span>
+                          <ChevronRight className="row-chevron" aria-hidden="true" />
                         </span>
                       </button>
                     </li>
@@ -402,12 +451,13 @@ export function OverviewPage({
                           </span>
                           {abs?.description && (
                             <span className="block truncate text-[11px] text-muted">
-                              {abs.description}
+                              {localizeText(abs.description, lang)}
                             </span>
                           )}
                         </span>
-                        <span className="shrink-0 text-[11px] text-bad">
-                          {abs ? t.absenceReason[abs.reason] : t.availability.absent}
+                        <span className="flex shrink-0 items-center gap-1 text-[11px] text-bad">
+                          <span>{abs ? t.absenceReason[abs.reason] : t.availability.absent}</span>
+                          <ChevronRight className="row-chevron" aria-hidden="true" />
                         </span>
                       </button>
                     </li>

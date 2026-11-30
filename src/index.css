@@ -139,6 +139,8 @@
     font-size: 0.75rem;
     font-weight: 500;
     color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   .text-link:hover {
@@ -366,6 +368,22 @@
 
   .data-table tbody tr:hover td {
     background: #f7f8fa;
+  }
+
+  .data-table tbody tr.is-clickable {
+    cursor: pointer;
+  }
+
+  .data-table tbody tr.is-clickable td:first-child {
+    box-shadow: inset 2px 0 0 transparent;
+  }
+
+  .data-table tbody tr.is-clickable:hover td {
+    background: #e8eef6;
+  }
+
+  .data-table tbody tr.is-clickable:hover td:first-child {
+    box-shadow: inset 2px 0 0 var(--color-accent);
   }
 
   .data-table tbody tr.is-selected td {
@@ -627,7 +645,86 @@
   }
 
   .roster-row:hover {
-    background: #f7f8fa;
+    background: #e8eef6;
+  }
+
+  .stat-link {
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+
+  .stat-link:hover {
+    background: #e8eef6;
+  }
+
+  .stat-link:focus-visible,
+  .filter-stat:focus-visible,
+  .filter-chip:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+
+  .stat-link-icon,
+  .row-chevron {
+    height: 0.875rem;
+    width: 0.875rem;
+    flex-shrink: 0;
+    color: #8b93a0;
+  }
+
+  .stat-link:hover .stat-link-icon,
+  button:hover .row-chevron,
+  tr.is-clickable:hover .row-chevron {
+    color: var(--color-accent);
+  }
+
+  .filter-chip {
+    min-height: 1.5rem;
+    padding: 0 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line-strong);
+    background: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-ink-2);
+    cursor: pointer;
+  }
+
+  .filter-chip:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .filter-chip.is-on {
+    border-color: var(--color-navy);
+    background: var(--color-navy);
+    color: #fff;
+  }
+
+  .filter-stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.875rem;
+    text-align: left;
+    cursor: pointer;
+    background: #fff;
+    transition: background-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  .filter-stat:hover {
+    background: #e8eef6;
+  }
+
+  .filter-stat.is-on {
+    background: #e7eef8;
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+
+  .filter-stat.is-on span:first-child {
+    color: var(--color-ink);
+    font-weight: 600;
   }
 
   .status-dot {

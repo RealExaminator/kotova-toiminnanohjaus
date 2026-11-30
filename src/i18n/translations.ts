@@ -63,6 +63,9 @@ export interface Translations {
     originalEmployee: string;
     previousDay: string;
     nextDay: string;
+    mainNav: string;
+    openMenu: string;
+    closeNotification: string;
   };
   availability: Record<EmployeeAvailability, string>;
   shiftStatus: Record<ShiftStatus, string>;
@@ -297,6 +300,9 @@ export const translations: Record<Language, Translations> = {
       originalEmployee: 'Original assignee',
       previousDay: 'Previous day',
       nextDay: 'Next day',
+      mainNav: 'Main navigation',
+      openMenu: 'Open navigation menu',
+      closeNotification: 'Close notification',
     },
     availability: {
       available: 'Available',
@@ -562,6 +568,9 @@ export const translations: Record<Language, Translations> = {
       originalEmployee: 'Alkuperäinen tekijä',
       previousDay: 'Edellinen päivä',
       nextDay: 'Seuraava päivä',
+      mainNav: 'Päänavigaatio',
+      openMenu: 'Avaa valikko',
+      closeNotification: 'Sulje ilmoitus',
     },
     availability: {
       available: 'Käytettävissä',
@@ -764,44 +773,132 @@ export const translations: Record<Language, Translations> = {
   },
 };
 
+const PHRASE_FI: Record<string, string> = {
+  'Office Cleaning': 'Toimistosiivous',
+  'Sanitary Facilities': 'Saniteettitilat',
+  'Floor Care': 'Lattioiden hoito',
+  'Common Areas': 'Yleiset tilat',
+  'Medical Hygiene': 'Terveydenhuollon hygienia',
+  'Window & Glass': 'Ikkuna- ja lasipinnat',
+  'Weekly Deep Cleaning': 'Viikkosiivous',
+  'Office Maintenance Cleaning': 'Toimistotilojen ylläpitosiivous',
+  'Sanitary Facilities Cleaning': 'Saniteettitilojen puhdistus',
+  'Floor Washing': 'Lattioiden pesu',
+  'Common Areas Cleaning': 'Yleisten tilojen siivous',
+  'Window & Glass Cleaning': 'Ikkuna- ja lasipintojen puhdistus',
+  'Medical Hygiene & Sanitary Cleaning': 'Terveydenhuoltotilojen hygieniasiivous',
+  'Retail Floor & Sanitary Cleaning': 'Liiketilan lattia- ja saniteettisiivous',
+  'Common Areas & Stairwell Cleaning': 'Yleisten tilojen ja porraskäytävien siivous',
+  'Medical Facility Hygiene': 'Terveydenhuollon tilojen hygienia',
+  'Floor Care & Weekly Deep Cleaning': 'Lattioiden hoito ja viikkosiivous',
+  'Residential Common Areas': 'Asuinkiinteistön yleiset tilat',
+  'Retail Floor & Sanitary Care': 'Liiketilan lattia- ja saniteettihoito',
+  'Office & Glass Partition Cleaning': 'Toimisto- ja lasiseinien puhdistus',
+  'Daily (Mon–Fri)': 'Päivittäin (ma–pe)',
+  Daily: 'Päivittäin',
+  'Daily (Evening)': 'Päivittäin (ilta)',
+  '3x / week': '3 kertaa viikossa',
+  '2x / week': '2 kertaa viikossa',
+  'Weekly (Fridays)': 'Viikoittain (perjantaisin)',
+  'Senior Cleaner': 'Kokenut siivooja',
+  'Service Cleaner': 'Palvelusiivooja',
+  'Floor & Maintenance Specialist': 'Lattia- ja huoltoasiantuntija',
+  'Deep Cleaning Specialist': 'Perussiivouksen asiantuntija',
+  'Facility Cleaner': 'Kiinteistösiivooja',
+  'Office Cleaner': 'Toimistosiivooja',
+  'Hygiene Specialist': 'Hygienia-asiantuntija',
+  'Evening Shift Cleaner': 'Iltavuoron siivooja',
+  'Glass & Office Cleaner': 'Lasi- ja toimistosiivooja',
+  'Kamppi Business Wing, Floors 3–5': 'Kampin toimistosiipi, kerrokset 3–5',
+  'Aleksanterinkatu 15 Lobby & Stairwells': 'Aleksanterinkatu 15, aula ja porraskäytävät',
+  'Meilahti Outpatient Clinic, Wing B': 'Meilahden poliklinikka, siipi B',
+  'Ruoholahti Atrium & Conference Center': 'Ruoholahden atrium ja kokouskeskus',
+  'Vuosaari Residential Complex A–D': 'Vuosaaren asuinkokonaisuus A–D',
+  'Itäkeskus Retail Gallery & Restrooms': 'Itäkeskuksen liikekäytävä ja saniteettitilat',
+  'Hermannin rantatie Studio & Glass Bays': 'Hermannin rantatie, studio ja lasitilat',
+  'Keycard picked up from main reception desk. Alarm code updated monthly.':
+    'Avainkortti haetaan pääaulan vastaanotosta. Hälytyskoodi päivitetään kuukausittain.',
+  'High foot traffic in main marble lobby. Use neutral stone detergent only.':
+    'Pääaulan marmorilattialla on paljon kävijöitä. Käytä vain neutraalia kiviaineen pesuainetta.',
+  'Strict sterile hygiene protocol required. Only Medical Hygiene certified staff may enter exam rooms.':
+    'Vaaditaan steriili hygieniakäytäntö. Tutkimushuoneisiin pääsevät vain terveydenhuollon hygieniapätevyyden omaavat.',
+  'Scrubber-dryer machine is stored in basement service closet B2.':
+    'Yhdistelmäkone on kellarin huoltokomerossa B2.',
+  'Includes sauna dressing rooms and laundry room floor sanitization.':
+    'Sisältää saunan pukuhuoneet ja pesutuvan lattian desinfioinnin.',
+  'Coordinate loading dock entry with night security guard after 17:00.':
+    'Sovi lastauslaiturin kulku yövahtimestarin kanssa klo 17:00 jälkeen.',
+  'Clean all acoustic glass walls in meeting pods on 4th floor.':
+    'Puhdista 4. kerroksen neuvottelutilojen kaikki akustiset lasiseinät.',
+  'Vacuum open workspace, empty recycling stations, wipe kitchenettes.':
+    'Imuroi avoin työtila, tyhjennä kierrätyspisteet ja pyyhi keittiöt.',
+  'Morning cleaning of executive suites, coffee stations, and reception glass doors.':
+    'Aamusiivous johtajien huoneisiin, kahvipisteisiin ja vastaanoton lasioviin.',
+  'Sweep and wet-mop stairwells A–D, wipe elevator buttons and railings.':
+    'Lakaise ja nihkeämoppää porraskäytävät A–D, pyyhi hissien painikkeet ja kaiteet.',
+  'Disinfect restrooms on floors 3–5 and restock soap and paper dispensers.':
+    'Desinfioi kerrosten 3–5 saniteettitilat ja täydennä saippua- ja paperiannostelijat.',
+  'Clean open-plan workstations, conference room tables, and pantry surfaces.':
+    'Puhdista avokonttorin työpisteet, kokouspöydät ja keittiön pinnat.',
+  'Clean main marble entrance hall, glass vestibule, and 4 floors of stairwells.':
+    'Puhdista marmorinen sisääntuloaula, lasinen tuulikaappi ja neljä porraskäytävää.',
+  'Detailed sanitization of auditorium seating, kitchen appliances, and lounge carpets.':
+    'Puhdista auditorion istuimet, keittiön laitteet ja oleskelutilan matot perusteellisesti.',
+  'Machine-wash central corridor tiles and polish entrance mats.':
+    'Pese keskikäytävän laatat koneellisesti ja kiillota sisäänkäynnin matot.',
+  'Run scrubber-dryer across ground floor atrium and loading corridor.':
+    'Aja yhdistelmäkone pohjakerroksen atriumin ja lastauskäytävän yli.',
+  'Remove fingerprints and streak marks from all 4th-floor glass meeting pods.':
+    'Poista sormenjäljet ja raidat 4. kerroksen lasisista neuvottelutiloista.',
+  'Deep clean shared sauna benches, shower walls, and laundry room drains.':
+    'Puhdista yhteisen saunan lauteet, suihkuseinät ja pesutuvan lattiakaivot perusteellisesti.',
+  'Evening restroom disinfection and food court perimeter floor mopping.':
+    'Iltadesinfioi saniteettitilat ja moppaa ravintola-alueen lattian reunat.',
+  'Sterile surface disinfection of exam rooms 1–8, waiting lobby, and clinical washrooms.':
+    'Desinfioi steriilisti tutkimushuoneiden 1–8 pinnat, odotusaula ja kliiniset pesutilat.',
+  'Standard daily workstation and breakroom cleaning.':
+    'Työpisteiden ja taukotilan tavanomainen päiväsiivous.',
+  'Lobby floor care and glass door polishing.':
+    'Aulan lattian hoito ja lasiovien kiillotus.',
+  'Deep clean conference suites and executive lounge.':
+    'Puhdista kokoustilat ja johtajien oleskelutila perusteellisesti.',
+  'Evening sterile clinic hygiene routine.': 'Illan steriili hygieniakierros klinikalla.',
+  'Reported fever at 07:30. Unable to cover evening clinic shift.':
+    'Ilmoitti kuumeesta klo 07:30. Ei voi hoitaa klinikan iltavuoroa.',
+};
+
+const FI_TO_EN: Record<string, string> = Object.fromEntries(
+  Object.entries(PHRASE_FI).map(([en, fi]) => [fi, en])
+);
+
+export function localizeText(text: string, lang: Language): string {
+  if (!text) return text;
+  if (lang === 'fi') return PHRASE_FI[text] ?? text;
+  return FI_TO_EN[text] ?? text;
+}
+
+export function toCanonical(text: string): string {
+  const trimmed = text.trim();
+  if (PHRASE_FI[trimmed]) return trimmed;
+  return FI_TO_EN[trimmed] ?? trimmed;
+}
+
+export function textIncludes(stored: string, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return [stored, localizeText(stored, 'en'), localizeText(stored, 'fi')].some((value) =>
+    value.toLowerCase().includes(q)
+  );
+}
+
 export function localizeTaskName(taskName: string, lang: Language): string {
-  if (lang === 'en') return taskName;
-  const map: Record<string, string> = {
-    'Office Maintenance Cleaning': 'Toimistotilojen ylläpitosiivous',
-    'Sanitary Facilities Cleaning': 'Saniteettitilojen puhdistus',
-    'Floor Washing': 'Lattioiden pesu',
-    'Common Areas Cleaning': 'Yleisten tilojen siivous',
-    'Weekly Deep Cleaning': 'Viikkosiivous',
-    'Window & Glass Cleaning': 'Ikkuna- ja lasipintojen puhdistus',
-    'Medical Hygiene & Sanitary Cleaning': 'Terveydenhuoltotilojen hygieniasiivous',
-    'Retail Floor & Sanitary Cleaning': 'Liiketilan lattia- ja saniteettisiivous',
-  };
-  return map[taskName] ?? taskName;
+  return localizeText(taskName, lang);
 }
 
 export function localizeFrequency(freq: string, lang: Language): string {
-  if (lang === 'en') return freq;
-  const map: Record<string, string> = {
-    'Daily (Mon–Fri)': 'Päivittäin (ma–pe)',
-    Daily: 'Päivittäin',
-    'Daily (Evening)': 'Päivittäin (ilta)',
-    '3x / week': '3 kertaa viikossa',
-    '2x / week': '2 kertaa viikossa',
-    'Weekly (Fridays)': 'Viikoittain (perjantaisin)',
-  };
-  return map[freq] ?? freq;
+  return localizeText(freq, lang);
 }
 
 export function localizeServiceType(serviceType: string, lang: Language): string {
-  if (lang === 'en') return serviceType;
-  const map: Record<string, string> = {
-    'Office Maintenance Cleaning': 'Toimistotilojen ylläpitosiivous',
-    'Common Areas & Stairwell Cleaning': 'Yleisten tilojen ja porraskäytävien siivous',
-    'Medical Facility Hygiene': 'Terveydenhuoltotilojen hygieniasiivous',
-    'Floor Care & Weekly Deep Cleaning': 'Lattioiden hoito ja viikkosiivous',
-    'Residential Common Areas': 'Asuinkiinteistön yleiset tilat',
-    'Retail Floor & Sanitary Care': 'Liiketilan lattia- ja saniteettisiivous',
-    'Office & Glass Partition Cleaning': 'Toimisto- ja lasiseinien puhdistus',
-  };
-  return map[serviceType] ?? serviceType;
+  return localizeText(serviceType, lang);
 }

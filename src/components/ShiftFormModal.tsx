@@ -9,7 +9,7 @@ import type {
   Language,
   ShiftStatus,
 } from '../types/operations';
-import { translations } from '../i18n/translations';
+import { localizeText, toCanonical, translations } from '../i18n/translations';
 import { validateShiftAssignment } from '../utils/scheduling';
 
 interface ShiftFormModalProps {
@@ -165,9 +165,9 @@ export function ShiftFormModal({
         startTime,
         endTime,
         customerId,
-        taskName: taskName.trim(),
+        taskName: toCanonical(taskName),
         requiredSkill,
-        instructions: instructions.trim(),
+        instructions: toCanonical(instructions),
         employeeId: resolvedEmployeeId,
         originalEmployeeId: resolvedEmployeeId ? null : initialShift?.originalEmployeeId ?? null,
         absenceId: resolvedEmployeeId ? null : initialShift?.absenceId ?? null,
@@ -226,7 +226,7 @@ export function ShiftFormModal({
               <option value="">{t.shifts.selectCustomer}</option>
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} — {c.locationName}
+                  {c.name} — {localizeText(c.locationName, lang)}
                 </option>
               ))}
             </select>
@@ -239,7 +239,7 @@ export function ShiftFormModal({
             <input
               id="shift-task"
               type="text"
-              value={taskName}
+              value={localizeText(taskName, lang)}
               onChange={(e) => setTaskName(e.target.value)}
               className="field"
               required
@@ -366,7 +366,7 @@ export function ShiftFormModal({
             <textarea
               id="shift-instructions"
               rows={3}
-              value={instructions}
+              value={localizeText(instructions, lang)}
               onChange={(e) => setInstructions(e.target.value)}
               className="field min-h-20 py-2"
             />

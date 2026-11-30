@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { Edit2, Phone, Search, UserCheck, UserMinus, X } from 'lucide-react';
+import { ChevronRight, Edit2, Phone, Search, UserCheck, UserMinus, X } from 'lucide-react';
 import type {
   AbsenceRecord,
   CleaningShift,
@@ -8,7 +8,7 @@ import type {
   EmployeeAvailability,
   Language,
 } from '../types/operations';
-import { localizeTaskName, translations } from '../i18n/translations';
+import { localizeTaskName, localizeText, textIncludes, toCanonical, translations } from '../i18n/translations';
 import { AvailabilityIndicator, ShiftStatusIndicator } from '../components/StatusIndicator';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { formatDisplayDate, timeToMinutes } from '../utils/scheduling';
@@ -62,9 +62,9 @@ export function EmployeesPage({
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
-      emp.name.toLowerCase().includes(q) ||
-      emp.role.toLowerCase().includes(q) ||
-      emp.skills.some((s) => s.toLowerCase().includes(q));
+      textIncludes(emp.name, q) ||
+      textIncludes(emp.role, q) ||
+      emp.skills.some((s) => textIncludes(s, q));
     return matchesStatus && matchesSearch;
   });
 
@@ -162,7 +162,10 @@ export function EmployeesPage({
                             {emp.workHours.start}–{emp.workHours.end}
                           </span>
                         </span>
-                        <AvailabilityIndicator availability={emp.availability} lang={lang} />
+                        <span className="flex shrink-0 items-center gap-1">
+                          <AvailabilityIndicator availability={emp.availability} lang={lang} />
+                          <ChevronRight className="row-chevron" aria-hidden="true" />
+                        </span>
                       </button>
                     </li>
                   );
@@ -189,7 +192,7 @@ export function EmployeesPage({
                         <tr
                           key={emp.id}
                           onClick={() => setSelectedEmployeeId(emp.id)}
-                          className={`cursor-pointer ${isSelected ? 'is-selected' : ''}`}
+                          className={`is-clickable ${isSelected ? 'is-selected' : ''}`}
                         >
                           <td>
                             <span className="cell-primary">{emp.name}</span>
@@ -228,7 +231,7 @@ export function EmployeesPage({
                   <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-ink">
                     {selectedEmployee.name}
                   </h2>
-                  <p className="text-[12px] text-muted">{selectedEmployee.role}</p>
+                  <p className="text-[12px] text-muted">{localizeText(selectedEmployee.role, lang)}</p>
                 </div>
                 <AvailabilityIndicator
                   availability={selectedEmployee.availability}
@@ -302,7 +305,7 @@ export function EmployeesPage({
                           <span className="font-mono tabular-nums">{abs.date}</span>
                         </div>
                         {abs.description && (
-                          <p className="mt-1 text-ink-2">{abs.description}</p>
+                          <p className="mt-1 text-ink-2">{localizeText(abs.description, lang)}</p>
                         )}
                       </li>
                     ))}
@@ -413,12 +416,12 @@ function EditEmployeeModal({ employee, lang, onSave, onClose }: EditEmployeeModa
     e.preventDefault();
     const parsedSkills = skillsText
       .split(',')
-      .map((s) => s.trim())
+      .map((s) => toCanonical(s))
       .filter(Boolean);
     onSave({
       ...employee,
       name: name.trim(),
-      role: role.trim(),
+      role: toCanonical(role),
       phone: phone.trim(),
       workHours: { start, end },
       skills: parsedSkills,
@@ -443,7 +446,7 @@ function EditEmployeeModal({ employee, lang, onSave, onClose }: EditEmployeeModa
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="field-label" htmlFor="emp-role">{t.employees.roleLabel}</label>
-              <input id="emp-role" type="text" value={role} onChange={(e) => setRole(e.target.value)} className="field" required />
+              <input id="emp-role" type="text" value={localizeText(role, lang)} onChange={(e) => setRole(e.target.value)} className="field" required />
             </div>
             <div>
               <label className="field-label" htmlFor="emp-phone">{t.employees.phoneLabel}</label>
@@ -476,7 +479,7 @@ function EditEmployeeModal({ employee, lang, onSave, onClose }: EditEmployeeModa
           </div>
           <div>
             <label className="field-label" htmlFor="emp-skills">{t.employees.skillsLabel}</label>
-            <input id="emp-skills" type="text" value={skillsText} onChange={(e) => setSkillsText(e.target.value)} className="field" />
+            <input id="emp-skills" type="text" value={skillsText.split(',').map((skill) => localizeText(skill.trim(), lang)).join(', ')} onChange={(e) => setSkillsText(e.target.value)} className="field" />
           </div>
           <div className="modal-foot">
             <button type="button" onClick={onClose} className="btn btn-secondary">{t.common.cancel}</button>

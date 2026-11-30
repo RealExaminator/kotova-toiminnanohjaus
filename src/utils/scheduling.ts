@@ -238,10 +238,12 @@ export function evaluateReplacementCandidates(
             : 'Missing mandatory qualification: Medical Hygiene'
         );
       } else {
+        const skillName =
+          translations[lang].skillLabels[shift.requiredSkill] ?? shift.requiredSkill;
         unsuitableReasons.push(
           lang === 'fi'
-            ? `Puuttuu ensisijainen pätevyys (${shift.requiredSkill})`
-            : `Missing primary skill (${shift.requiredSkill})`
+            ? `Puuttuu ensisijainen pätevyys (${skillName})`
+            : `Missing primary skill (${skillName})`
         );
       }
     }

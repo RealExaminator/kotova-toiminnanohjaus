@@ -1,10 +1,13 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { Edit2, Mail, MapPin, Phone, Search, User, X } from 'lucide-react';
+import { ChevronRight, Edit2, Mail, MapPin, Phone, Search, User, X } from 'lucide-react';
 import type { CleaningShift, Customer, Employee, Language } from '../types/operations';
 import {
   localizeFrequency,
   localizeServiceType,
   localizeTaskName,
+  localizeText,
+  textIncludes,
+  toCanonical,
   translations,
 } from '../i18n/translations';
 import { ShiftStatusIndicator } from '../components/StatusIndicator';
@@ -34,11 +37,12 @@ export function CustomersPage({
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     return (
-      c.name.toLowerCase().includes(q) ||
-      c.locationName.toLowerCase().includes(q) ||
-      c.address.toLowerCase().includes(q) ||
-      c.contactPerson.toLowerCase().includes(q) ||
-      c.serviceType.toLowerCase().includes(q)
+      textIncludes(c.name, q) ||
+      textIncludes(c.locationName, q) ||
+      textIncludes(c.address, q) ||
+      textIncludes(c.contactPerson, q) ||
+      textIncludes(c.serviceType, q) ||
+      textIncludes(c.notes, q)
     );
   });
 
@@ -97,16 +101,19 @@ export function CustomersPage({
                       <button
                         type="button"
                         onClick={() => setSelectedCustomerId(customer.id)}
-                        className={`w-full px-3.5 py-2.5 text-left ${
+                        className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left ${
                           isSelected ? 'bg-accent-soft/70' : 'hover:bg-surface-2'
                         }`}
                       >
-                        <span className="block truncate text-[13px] font-medium text-ink">
-                          {customer.name}
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13px] font-medium text-ink">
+                            {customer.name}
+                          </span>
+                          <span className="block truncate text-[12px] text-muted">
+                            {localizeText(customer.locationName, lang)} · {localizeFrequency(customer.frequency, lang)}
+                          </span>
                         </span>
-                        <span className="block truncate text-[12px] text-muted">
-                          {customer.locationName} · {localizeFrequency(customer.frequency, lang)}
-                        </span>
+                        <ChevronRight className="row-chevron" aria-hidden="true" />
                       </button>
                     </li>
                   );
@@ -130,14 +137,14 @@ export function CustomersPage({
                         <tr
                           key={customer.id}
                           onClick={() => setSelectedCustomerId(customer.id)}
-                          className={`cursor-pointer ${isSelected ? 'is-selected' : ''}`}
+                          className={`is-clickable ${isSelected ? 'is-selected' : ''}`}
                         >
                           <td>
                             <span className="cell-primary">{customer.name}</span>
                             <span className="cell-meta">{customer.contactPerson}</span>
                           </td>
                           <td>
-                            <span className="cell-primary font-normal">{customer.locationName}</span>
+                            <span className="cell-primary font-normal">{localizeText(customer.locationName, lang)}</span>
                             <span className="cell-meta">
                               {customer.address}, {customer.postalCity}
                             </span>
@@ -167,7 +174,7 @@ export function CustomersPage({
                   <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-ink">
                     {selectedCustomer.name}
                   </h2>
-                  <p className="text-[12px] text-muted">{selectedCustomer.locationName}</p>
+                  <p className="text-[12px] text-muted">{localizeText(selectedCustomer.locationName, lang)}</p>
                 </div>
                 <button
                   type="button"
@@ -228,7 +235,7 @@ export function CustomersPage({
                 {selectedCustomer.notes && (
                   <div className="border-t border-line pt-3">
                     <dt className="text-muted">{t.common.notes}</dt>
-                    <dd className="mt-1 leading-relaxed text-ink-2">{selectedCustomer.notes}</dd>
+                    <dd className="mt-1 leading-relaxed text-ink-2">{localizeText(selectedCustomer.notes, lang)}</dd>
                   </div>
                 )}
               </dl>
@@ -318,12 +325,12 @@ function EditCustomerModal({ customer, lang, onSave, onClose }: EditCustomerModa
     onSave({
       ...customer,
       name: name.trim(),
-      locationName: locationName.trim(),
+      locationName: toCanonical(locationName),
       address: address.trim(),
       contactPerson: contactPerson.trim(),
       contactPhone: contactPhone.trim(),
-      frequency: frequency.trim(),
-      notes: notes.trim(),
+      frequency: toCanonical(frequency),
+      notes: toCanonical(notes),
     });
   };
 
@@ -343,7 +350,7 @@ function EditCustomerModal({ customer, lang, onSave, onClose }: EditCustomerModa
           </div>
           <div>
             <label className="field-label" htmlFor="cust-location">{t.common.location}</label>
-            <input id="cust-location" type="text" value={locationName} onChange={(e) => setLocationName(e.target.value)} className="field" required />
+            <input id="cust-location" type="text" value={localizeText(locationName, lang)} onChange={(e) => setLocationName(e.target.value)} className="field" required />
           </div>
           <div>
             <label className="field-label" htmlFor="cust-address">{t.customers.address}</label>
@@ -361,11 +368,11 @@ function EditCustomerModal({ customer, lang, onSave, onClose }: EditCustomerModa
           </div>
           <div>
             <label className="field-label" htmlFor="cust-frequency">{t.customers.frequency}</label>
-            <input id="cust-frequency" type="text" value={frequency} onChange={(e) => setFrequency(e.target.value)} className="field" required />
+            <input id="cust-frequency" type="text" value={localizeText(frequency, lang)} onChange={(e) => setFrequency(e.target.value)} className="field" required />
           </div>
           <div>
             <label className="field-label" htmlFor="cust-notes">{t.common.notes}</label>
-            <textarea id="cust-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className="field min-h-20 py-2" />
+            <textarea id="cust-notes" rows={3} value={localizeText(notes, lang)} onChange={(e) => setNotes(e.target.value)} className="field min-h-20 py-2" />
           </div>
           <div className="modal-foot">
             <button type="button" onClick={onClose} className="btn btn-secondary">{t.common.cancel}</button>

@@ -1,12 +1,15 @@
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
-import type { ToastMessage } from '../types/operations';
+import type { Language, ToastMessage } from '../types/operations';
+import { translations } from '../i18n/translations';
 
 interface ToastContainerProps {
   toasts: ToastMessage[];
+  lang: Language;
   onDismiss: (id: string) => void;
 }
 
-export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
+export function ToastContainer({ toasts, lang, onDismiss }: ToastContainerProps) {
+  const t = translations[lang];
   if (toasts.length === 0) return null;
 
   const iconMap = {
@@ -28,7 +31,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
             type="button"
             onClick={() => onDismiss(toast.id)}
             className="btn btn-quiet btn-icon btn-sm"
-            aria-label="Close notification"
+            aria-label={t.common.closeNotification}
           >
             <X className="h-3.5 w-3.5" />
           </button>

@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronRight,
   Info,
   ShieldAlert,
   UserCheck,
@@ -15,13 +16,17 @@ import type {
   Employee,
   Language,
 } from '../types/operations';
-import { localizeTaskName, translations } from '../i18n/translations';
+import { localizeTaskName, localizeText, translations } from '../i18n/translations';
 import {
   evaluateReplacementCandidates,
   formatDisplayDate,
   timeToMinutes,
 } from '../utils/scheduling';
-import { AvailabilityIndicator, ShiftStatusIndicator } from '../components/StatusIndicator';
+import {
+  AvailabilityIndicator,
+  ShiftStatusIndicator,
+  availabilityDotClass,
+} from '../components/StatusIndicator';
 
 interface ExceptionsPageProps {
   employees: Employee[];
@@ -78,6 +83,7 @@ export function ExceptionsPage({
     focusedShiftId ?? unassignedShifts[0]?.id ?? ''
   );
   const [showManualReview, setShowManualReview] = useState(false);
+  const [openManualId, setOpenManualId] = useState<string | null>(null);
   const [assignmentNotice, setAssignmentNotice] = useState<{
     employeeId: string;
     employeeName: string;
@@ -131,6 +137,8 @@ export function ExceptionsPage({
 
   const suitableCandidates = candidates.filter((c) => c.isSuitable);
   const unsuitableCandidates = candidates.filter((c) => !c.isSuitable);
+  const openManual =
+    unsuitableCandidates.find((candidate) => candidate.employee.id === openManualId) ?? null;
   const reached = assignmentNotice ? 4 : activeShift ? 3 : 1;
 
   const handleRegisterAbsence = (e: FormEvent) => {
@@ -296,6 +304,66 @@ export function ExceptionsPage({
         </form>
       </section>
 
+      <section className="panel overflow-hidden">
+        <div className="panel-header">
+          <h2>{t.exceptions.activeAbsencesTitle}</h2>
+          <span className="font-mono text-[12px] tabular-nums text-muted">{absences.length}</span>
+        </div>
+        {absences.length === 0 ? (
+          <div className="empty-state">
+            <p>{t.exceptions.noActiveAbsences}</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t.common.employee}</th>
+                  <th>{t.common.date}</th>
+                  <th>{t.exceptions.reason}</th>
+                  <th className="hidden md:table-cell">{t.common.notes}</th>
+                  <th>{t.common.status}</th>
+                  <th className="text-right">{t.common.actions}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {absences.map((abs) => {
+                  const emp = employees.find((e) => e.id === abs.employeeId);
+                  if (!emp) return null;
+                  return (
+                    <tr key={abs.id}>
+                      <td className="cell-primary">{emp.name}</td>
+                      <td className="whitespace-nowrap tabular-nums">
+                        {formatDisplayDate(abs.date, lang)}
+                      </td>
+                      <td>{t.absenceReason[abs.reason]}</td>
+                      <td className="hidden max-w-[240px] truncate md:table-cell">
+                        {abs.description ? localizeText(abs.description, lang) : '—'}
+                      </td>
+                      <td>
+                        <AvailabilityIndicator availability={emp.availability} lang={lang} />
+                      </td>
+                      <td className="text-right">
+                        {emp.availability === 'absent' && (
+                          <button
+                            type="button"
+                            onClick={() => onRestoreEmployee(emp.id)}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            <UserCheck className="h-3.5 w-3.5" />
+                            {t.exceptions.restoreEmployee}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       <div className="grid items-start gap-4 xl:grid-cols-12">
         <section className="panel overflow-hidden xl:col-span-5">
           <div className="panel-header">
@@ -329,6 +397,7 @@ export function ExceptionsPage({
                       onClick={() => {
                         setActiveShiftId(shift.id);
                         setShowManualReview(false);
+                        setOpenManualId(null);
                       }}
                       className={`w-full px-3.5 py-3 text-left transition-colors ${
                         isSelected
@@ -356,7 +425,10 @@ export function ExceptionsPage({
                             </p>
                           )}
                         </div>
-                        <ShiftStatusIndicator status={shift.status} lang={lang} />
+                        <span className="flex shrink-0 items-center gap-1">
+                          <ShiftStatusIndicator status={shift.status} lang={lang} />
+                          <ChevronRight className="row-chevron" aria-hidden="true" />
+                        </span>
                       </div>
                     </button>
                   </li>
@@ -456,22 +528,51 @@ export function ExceptionsPage({
                     </h3>
                     <span className="text-[11px] text-muted">{t.exceptions.forceAssignNote}</span>
                   </div>
-                  {unsuitableCandidates.map((cand) => {
-                    const canOverride = !cand.isAbsent && cand.conflicts.length === 0;
-                    return (
-                      <CandidateCard
-                        key={cand.employee.id}
-                        candidate={cand}
-                        customers={customers}
-                        lang={lang}
-                        preferred={false}
-                        canManualOverride={canOverride && showManualReview}
-                        onAssign={() =>
-                          confirmReplacement(cand.employee.id, cand.employee.name, true)
-                        }
-                      />
-                    );
-                  })}
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {unsuitableCandidates.map((cand) => {
+                      const open = openManual?.employee.id === cand.employee.id;
+                      return (
+                        <button
+                          key={cand.employee.id}
+                          type="button"
+                          aria-expanded={open}
+                          onClick={() =>
+                            setOpenManualId(open ? null : cand.employee.id)
+                          }
+                          className={`rounded-md border px-2.5 py-2 text-left ${
+                            open
+                              ? 'border-accent bg-accent-soft/70'
+                              : 'border-line bg-white hover:border-line-strong hover:bg-surface-2'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              className={`status-dot ${availabilityDotClass(cand.employee.availability)}`}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate text-[13px] font-medium text-ink">
+                              {cand.employee.name}
+                            </span>
+                          </span>
+                          <span className="mt-0.5 block pl-3 text-[11px] tabular-nums text-muted">
+                            {cand.employee.workHours.start}–{cand.employee.workHours.end}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {openManual && (
+                    <CandidateCard
+                      candidate={openManual}
+                      customers={customers}
+                      lang={lang}
+                      preferred={false}
+                      canManualOverride={!openManual.isAbsent && openManual.conflicts.length === 0}
+                      onAssign={() =>
+                        confirmReplacement(openManual.employee.id, openManual.employee.name, true)
+                      }
+                    />
+                  )}
                 </div>
               )}
 
@@ -490,66 +591,6 @@ export function ExceptionsPage({
           )}
         </section>
       </div>
-
-      <section className="panel overflow-hidden">
-        <div className="panel-header">
-          <h2>{t.exceptions.activeAbsencesTitle}</h2>
-          <span className="font-mono text-[12px] tabular-nums text-muted">{absences.length}</span>
-        </div>
-        {absences.length === 0 ? (
-          <div className="empty-state">
-            <p>{t.exceptions.noActiveAbsences}</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t.common.employee}</th>
-                  <th>{t.common.date}</th>
-                  <th>{t.exceptions.reason}</th>
-                  <th className="hidden md:table-cell">{t.common.notes}</th>
-                  <th>{t.common.status}</th>
-                  <th className="text-right">{t.common.actions}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {absences.map((abs) => {
-                  const emp = employees.find((e) => e.id === abs.employeeId);
-                  if (!emp) return null;
-                  return (
-                    <tr key={abs.id}>
-                      <td className="cell-primary">{emp.name}</td>
-                      <td className="whitespace-nowrap tabular-nums">
-                        {formatDisplayDate(abs.date, lang)}
-                      </td>
-                      <td>{t.absenceReason[abs.reason]}</td>
-                      <td className="hidden max-w-[240px] truncate md:table-cell">
-                        {abs.description || '—'}
-                      </td>
-                      <td>
-                        <AvailabilityIndicator availability={emp.availability} lang={lang} />
-                      </td>
-                      <td className="text-right">
-                        {emp.availability === 'absent' && (
-                          <button
-                            type="button"
-                            onClick={() => onRestoreEmployee(emp.id)}
-                            className="btn btn-secondary btn-sm"
-                          >
-                            <UserCheck className="h-3.5 w-3.5" />
-                            {t.exceptions.restoreEmployee}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import type {
   Language,
   ShiftStatus,
 } from '../types/operations';
-import { localizeTaskName, translations } from '../i18n/translations';
+import { localizeTaskName, localizeText, textIncludes, translations } from '../i18n/translations';
 import { ShiftStatusIndicator } from '../components/StatusIndicator';
 import { ShiftFormModal } from '../components/ShiftFormModal';
 import { formatDisplayDate, timeToMinutes } from '../utils/scheduling';
@@ -53,11 +53,10 @@ export function TasksPage({
       const cust = customers.find((c) => c.id === shift.customerId);
       const emp = employees.find((e) => e.id === shift.employeeId);
       return (
-        shift.taskName.toLowerCase().includes(q) ||
-        localizeTaskName(shift.taskName, lang).toLowerCase().includes(q) ||
-        (cust?.name.toLowerCase().includes(q) ?? false) ||
-        (cust?.locationName.toLowerCase().includes(q) ?? false) ||
-        (emp?.name.toLowerCase().includes(q) ?? false)
+        textIncludes(shift.taskName, q) ||
+        textIncludes(shift.instructions, q) ||
+        (cust ? textIncludes(cust.name, q) || textIncludes(cust.locationName, q) : false) ||
+        (emp ? textIncludes(emp.name, q) : false)
       );
     })
     .sort((a, b) => {
@@ -177,7 +176,7 @@ export function TasksPage({
                     <ShiftStatusIndicator status={task.status} lang={lang} />
                   </div>
                   {task.instructions && (
-                    <p className="mt-2 text-[12px] leading-relaxed text-ink-2">{task.instructions}</p>
+                    <p className="mt-2 text-[12px] leading-relaxed text-ink-2">{localizeText(task.instructions, lang)}</p>
                   )}
                   <TaskActions
                     task={task}
@@ -227,7 +226,7 @@ export function TasksPage({
                       </td>
                       <td>
                         <span className="cell-primary font-normal">{customer?.name ?? '—'}</span>
-                        <span className="cell-meta">{customer?.locationName}</span>
+                        <span className="cell-meta">{customer ? localizeText(customer.locationName, lang) : ''}</span>
                       </td>
                       <td className={employee ? '' : 'font-medium text-warn'}>
                         {employee ? employee.name : t.common.unassigned}
