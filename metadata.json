@@ -1,0 +1,6 @@
+{
+  "name": "Kotova Toiminnanohjaus",
+  "description": "Browser demo for daily cleaning-shift supervision: today's roster, absence, and replacement. Fictional data, no login.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
