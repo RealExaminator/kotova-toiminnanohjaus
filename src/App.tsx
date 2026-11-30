@@ -202,42 +202,54 @@ export default function App() {
   };
 
   const handleAssignReplacement = (
-    shiftId: string,
+    shiftIds: string[],
     employeeId: string,
     allowOverrideConstraints = false
   ): boolean => {
-    const shift = state.shifts.find((s) => s.id === shiftId);
     const employee = state.employees.find((e) => e.id === employeeId);
-    if (!shift || !employee) return false;
+    if (!employee || shiftIds.length === 0) return false;
 
-    const validation = validateShiftAssignment(
-      {
-        date: shift.date,
-        startTime: shift.startTime,
-        endTime: shift.endTime,
-        customerId: shift.customerId,
-        taskName: shift.taskName,
-        employeeId,
-      },
-      state.shifts,
-      state.employees,
-      state.customers,
-      state.absences,
-      todayDate,
-      lang,
-      shift.id,
-      { allowOverrideConstraints }
-    );
-
-    if (!validation.valid) {
-      addToast('error', validation.error ?? t.toasts.shiftOverlapError);
-      return false;
+    let working = state.shifts;
+    for (const shiftId of shiftIds) {
+      const shift = working.find((s) => s.id === shiftId);
+      if (!shift) return false;
+      const validation = validateShiftAssignment(
+        {
+          date: shift.date,
+          startTime: shift.startTime,
+          endTime: shift.endTime,
+          customerId: shift.customerId,
+          taskName: shift.taskName,
+          employeeId,
+        },
+        working,
+        state.employees,
+        state.customers,
+        state.absences,
+        todayDate,
+        lang,
+        shift.id,
+        { allowOverrideConstraints }
+      );
+      if (!validation.valid) {
+        addToast('error', validation.error ?? t.toasts.shiftOverlapError);
+        return false;
+      }
+      working = working.map((s) =>
+        s.id === shiftId
+          ? { ...s, employeeId, status: 'planned' as ShiftStatus, absenceId: null }
+          : s
+      );
     }
+
+    const coversToday = state.shifts.some(
+      (shift) => shiftIds.includes(shift.id) && shift.date === todayDate
+    );
 
     setState((prev) => ({
       ...prev,
       shifts: prev.shifts.map((s) =>
-        s.id === shiftId
+        shiftIds.includes(s.id)
           ? {
               ...s,
               employeeId,
@@ -247,15 +259,13 @@ export default function App() {
           : s
       ),
       employees: prev.employees.map((e) =>
-        e.id === employeeId &&
-        shift.date === todayDate &&
-        e.availability === 'available'
+        e.id === employeeId && coversToday && e.availability === 'available'
           ? { ...e, availability: 'on_shift' }
           : e
       ),
     }));
 
-    addToast('success', t.toasts.shiftReassigned(employee.name));
+    addToast('success', t.toasts.shiftReassigned(employee.name, shiftIds.length));
     return true;
   };
 

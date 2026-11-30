@@ -11,7 +11,7 @@ import type {
 import { localizeTaskName, localizeText, textIncludes, toCanonical, translations } from '../i18n/translations';
 import { AvailabilityIndicator, ShiftStatusIndicator } from '../components/StatusIndicator';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { formatDisplayDate, timeToMinutes } from '../utils/scheduling';
+import { formatScheduleStamp, formatTimeRange, timeToMinutes } from '../utils/scheduling';
 
 interface EmployeesPageProps {
   employees: Employee[];
@@ -159,7 +159,7 @@ export function EmployeesPage({
                             {emp.name}
                           </span>
                           <span className="block truncate text-[11px] text-muted">
-                            {emp.workHours.start}–{emp.workHours.end}
+                            {formatTimeRange(emp.workHours.start, emp.workHours.end, lang)}
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-1">
@@ -201,7 +201,7 @@ export function EmployeesPage({
                             </span>
                           </td>
                           <td className="font-mono text-[12px] tabular-nums whitespace-nowrap">
-                            {emp.workHours.start}–{emp.workHours.end}
+                            {formatTimeRange(emp.workHours.start, emp.workHours.end, lang)}
                           </td>
                           <td className="hidden max-w-[220px] truncate text-[12px] lg:table-cell">
                             {emp.skills.map((s) => t.skillLabels[s] ?? s).join(' · ')}
@@ -250,7 +250,7 @@ export function EmployeesPage({
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-muted">{t.common.workHours}</dt>
                   <dd className="font-mono text-[12px] tabular-nums text-ink">
-                    {selectedEmployee.workHours.start}–{selectedEmployee.workHours.end}
+                    {formatTimeRange(selectedEmployee.workHours.start, selectedEmployee.workHours.end, lang)}
                   </dd>
                 </div>
                 <div>
@@ -333,8 +333,7 @@ export function EmployeesPage({
                           </div>
                           <p className="mt-1 text-[11px] text-muted tabular-nums">
                             {localizeTaskName(shift.taskName, lang)} ·{' '}
-                            {formatDisplayDate(shift.date, lang)} · {shift.startTime}–
-                            {shift.endTime}
+                            {formatScheduleStamp(shift.date, shift.startTime, shift.endTime, lang)}
                           </p>
                         </li>
                       );

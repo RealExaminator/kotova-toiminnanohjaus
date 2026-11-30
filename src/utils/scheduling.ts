@@ -119,7 +119,7 @@ export function validateShiftAssignment(
       valid: false,
       error: t.validation.overlappingShift(
         employee.name,
-        `${overlapping.startTime}–${overlapping.endTime}`,
+        formatTimeRange(overlapping.startTime, overlapping.endTime, lang, 'prose'),
         conflictCustomer
       ),
     };
@@ -142,8 +142,8 @@ export function validateShiftAssignment(
         valid: false,
         error: t.validation.outsideWorkHours(
           employee.name,
-          employee.workHours.start,
-          employee.workHours.end
+          formatDisplayTime(employee.workHours.start, lang),
+          formatDisplayTime(employee.workHours.end, lang)
         ),
       };
     }
@@ -212,7 +212,7 @@ export function evaluateReplacementCandidates(
 
     if (conflicts.length > 0) {
       const conflictTimes = conflicts
-        .map((c) => `${c.startTime}–${c.endTime}`)
+        .map((c) => formatTimeRange(c.startTime, c.endTime, lang, 'prose'))
         .join(', ');
       unsuitableReasons.push(
         lang === 'fi'
@@ -224,8 +224,8 @@ export function evaluateReplacementCandidates(
     if (outsideWorkHours) {
       unsuitableReasons.push(
         lang === 'fi'
-          ? `Normaalin työajan ulkopuolella (${emp.workHours.start}–${emp.workHours.end})`
-          : `Outside working hours (${emp.workHours.start}–${emp.workHours.end})`
+          ? `Normaalin työajan ulkopuolella (${formatTimeRange(emp.workHours.start, emp.workHours.end, lang, 'prose')})`
+          : `Outside working hours (${formatTimeRange(emp.workHours.start, emp.workHours.end, lang)})`
       );
     }
 
@@ -267,8 +267,8 @@ export function evaluateReplacementCandidates(
     if (!outsideWorkHours) {
       suitabilityReasons.push(
         lang === 'fi'
-          ? `Sopii työaikaan (${emp.workHours.start}–${emp.workHours.end})`
-          : `Fits working hours (${emp.workHours.start}–${emp.workHours.end})`
+          ? `Sopii työaikaan (${formatTimeRange(emp.workHours.start, emp.workHours.end, lang, 'prose')})`
+          : `Fits working hours (${formatTimeRange(emp.workHours.start, emp.workHours.end, lang)})`
       );
     }
 
@@ -319,16 +319,89 @@ export function evaluateReplacementCandidates(
   return candidates.sort((a, b) => b.priorityScore - a.priorityScore);
 }
 
-export function formatDisplayDate(dateStr: string, lang: Language): string {
+export function formatDisplayTime(hhmm: string, lang: Language): string {
+  if (!hhmm || lang !== 'fi') return hhmm;
+  const [hour, minute] = hhmm.split(':');
+  if (minute === undefined || hour === undefined || hour === '') return hhmm;
+  const hours = Number(hour);
+  if (Number.isNaN(hours)) return hhmm;
+  return `${hours}.${minute.padStart(2, '0')}`;
+}
+
+export function formatTimeRange(
+  start: string,
+  end: string,
+  lang: Language,
+  style: 'schedule' | 'prose' = 'schedule'
+): string {
+  const range = `${formatDisplayTime(start, lang)}–${formatDisplayTime(end, lang)}`;
+  if (lang === 'fi' && style === 'prose') return `klo ${range}`;
+  return range;
+}
+
+export function formatDisplayDate(
+  dateStr: string,
+  lang: Language,
+  style: 'basic' | 'schedule' = 'basic'
+): string {
   const [y, m, d] = dateStr.split('-').map(Number);
   if (!y || !m || !d) return dateStr;
+  if (lang === 'fi') {
+    return style === 'schedule' ? `${d}.${m}.` : `${d}.${m}.${y}`;
+  }
   const dateObj = new Date(y, m - 1, d);
-  return dateObj.toLocaleDateString(lang === 'fi' ? 'fi-FI' : 'en-GB', {
+  return dateObj.toLocaleDateString('en-GB', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   });
+}
+
+export function formatScheduleStamp(
+  date: string,
+  start: string,
+  end: string,
+  lang: Language
+): string {
+  if (lang === 'fi') {
+    return `${formatDisplayDate(date, lang, 'schedule')} ${formatTimeRange(start, end, lang)}`;
+  }
+  return `${formatDisplayDate(date, lang)} · ${formatTimeRange(start, end, lang)}`;
+}
+
+export function formatEntryDate(iso: string, lang: Language): string {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  if (lang === 'fi') return `${d}.${m}.${y}`;
+  return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+}
+
+export function parseEntryDate(text: string, lang: Language): string | null {
+  const value = text.trim();
+  const match =
+    lang === 'fi'
+      ? value.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/)
+      : value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return null;
+  }
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+export function parseEntryTime(text: string): string | null {
+  const match = text.trim().match(/^(\d{1,2})[.:](\d{2})$/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
 export function shiftDateByDays(dateStr: string, delta: number): string {

@@ -19,7 +19,7 @@ import type {
   NavSection,
 } from '../types/operations';
 import { translations } from '../i18n/translations';
-import { formatDisplayDate } from '../utils/scheduling';
+import { formatDisplayDate, formatTimeRange } from '../utils/scheduling';
 
 interface LayoutProps {
   activeSection: NavSection;
@@ -58,7 +58,7 @@ export function Layout({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  const openExceptionsCount = unassignedShifts.length + absentEmployees.length;
+  const openExceptionsCount = unassignedShifts.length;
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -311,7 +311,7 @@ export function Layout({
                   </div>
 
                   <div className="max-h-72 space-y-1 overflow-y-auto">
-                    {openExceptionsCount === 0 ? (
+                    {unassignedShifts.length === 0 && absentEmployees.length === 0 ? (
                       <p className="px-2 py-6 text-center text-[12px] text-muted">
                         {t.common.noOpenExceptions}
                       </p>
@@ -335,7 +335,7 @@ export function Layout({
                                   {customerName}
                                 </span>
                                 <span className="shrink-0 font-mono text-[11px] text-warn tabular-nums">
-                                  {shift.startTime}–{shift.endTime}
+                                  {formatTimeRange(shift.startTime, shift.endTime, lang)}
                                 </span>
                               </div>
                               <p className="mt-0.5 text-[11px] text-warn">

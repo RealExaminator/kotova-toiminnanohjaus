@@ -11,7 +11,7 @@ import {
   translations,
 } from '../i18n/translations';
 import { ShiftStatusIndicator } from '../components/StatusIndicator';
-import { formatDisplayDate, timeToMinutes } from '../utils/scheduling';
+import { formatScheduleStamp, formatTimeRange, timeToMinutes } from '../utils/scheduling';
 
 interface CustomersPageProps {
   customers: Customer[];
@@ -259,8 +259,8 @@ export function CustomersPage({
                             <ShiftStatusIndicator status={shift.status} lang={lang} />
                           </div>
                           <p className="mt-1 text-[11px] text-muted tabular-nums">
-                            {emp ? emp.name : t.common.unassigned} · {formatDisplayDate(shift.date, lang)}{' '}
-                            · {shift.startTime}–{shift.endTime}
+                            {emp ? emp.name : t.common.unassigned} ·{' '}
+                            {formatScheduleStamp(shift.date, shift.startTime, shift.endTime, lang)}
                           </p>
                         </li>
                       );

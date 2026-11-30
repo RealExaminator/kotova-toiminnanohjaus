@@ -14,7 +14,7 @@ import {
   availabilityDotClass,
   ShiftStatusIndicator,
 } from '../components/StatusIndicator';
-import { formatDisplayDate, timeToMinutes } from '../utils/scheduling';
+import { formatDisplayDate, formatTimeRange, timeToMinutes } from '../utils/scheduling';
 
 interface OverviewPageProps {
   employees: Employee[];
@@ -69,7 +69,7 @@ export function OverviewPage({
     todayShifts.map((s) => s.employeeId).filter((id): id is string => Boolean(id))
   );
   const availableCount = employees.filter((e) => e.availability === 'available').length;
-  const openExceptionsCount = unassignedToday.length + absentEmployeesToday.length;
+  const openExceptionsCount = unassignedToday.length;
 
   const unassignedEmployeeIds = new Set(
     unassignedToday
@@ -124,10 +124,7 @@ export function OverviewPage({
     {
       label: t.dashboard.openExceptions,
       value: openExceptionsCount,
-      hint:
-        absentEmployeesToday.length > 0
-          ? `${absentEmployeesToday.length} ${t.availability.absent.toLowerCase()}`
-          : undefined,
+      hint: undefined,
       tone: openExceptionsCount > 0 ? ('alert' as const) : ('default' as const),
       onClick: () => onNavigate('exceptions'),
     },
@@ -239,7 +236,7 @@ export function OverviewPage({
                         <div className="flex shrink-0 items-start gap-1.5">
                           <span className="flex flex-col items-end gap-1">
                             <span className="font-mono text-[11px] text-ink-2 tabular-nums">
-                              {shift.startTime}–{shift.endTime}
+                              {formatTimeRange(shift.startTime, shift.endTime, lang)}
                             </span>
                             <ShiftStatusIndicator status={shift.status} lang={lang} />
                           </span>
@@ -279,7 +276,7 @@ export function OverviewPage({
                           }`}
                         >
                           <td className="font-mono text-[12px] tabular-nums whitespace-nowrap text-ink">
-                            {shift.startTime}–{shift.endTime}
+                            {formatTimeRange(shift.startTime, shift.endTime, lang)}
                           </td>
                           <td>
                             <span className="cell-primary">{customer?.name ?? '—'}</span>
@@ -366,7 +363,7 @@ export function OverviewPage({
                       </span>
                     </span>
                     <span className="shrink-0 font-mono text-[11px] text-muted tabular-nums">
-                      {emp.workHours.start}–{emp.workHours.end}
+                      {formatTimeRange(emp.workHours.start, emp.workHours.end, lang)}
                     </span>
                     <ChevronRight className="row-chevron" aria-hidden="true" />
                   </button>
@@ -388,7 +385,7 @@ export function OverviewPage({
               </button>
             </div>
 
-            {openExceptionsCount === 0 ? (
+            {unassignedToday.length === 0 ? (
               <div className="empty-state">
                 <span className="empty-mark text-good">
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -422,41 +419,8 @@ export function OverviewPage({
                         </span>
                         <span className="flex shrink-0 items-center gap-1">
                           <span className="font-mono text-[11px] text-warn tabular-nums">
-                            {shift.startTime}–{shift.endTime}
+                            {formatTimeRange(shift.startTime, shift.endTime, lang)}
                           </span>
-                          <ChevronRight className="row-chevron" aria-hidden="true" />
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-
-                {absentEmployeesToday.map((emp) => {
-                  const abs = absences.find(
-                    (a) => a.employeeId === emp.id && a.date === todayDate
-                  );
-                  return (
-                    <li key={emp.id}>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('employees', emp.id)}
-                        className="flex w-full items-start justify-between gap-3 border-l-2 border-l-[#b42318] px-3.5 py-2.5 text-left hover:bg-bad-soft/40"
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-[11px] font-medium text-bad">
-                            {t.dashboard.absenceAlertLabel}
-                          </span>
-                          <span className="block truncate text-[13px] font-medium text-ink">
-                            {emp.name}
-                          </span>
-                          {abs?.description && (
-                            <span className="block truncate text-[11px] text-muted">
-                              {localizeText(abs.description, lang)}
-                            </span>
-                          )}
-                        </span>
-                        <span className="flex shrink-0 items-center gap-1 text-[11px] text-bad">
-                          <span>{abs ? t.absenceReason[abs.reason] : t.availability.absent}</span>
                           <ChevronRight className="row-chevron" aria-hidden="true" />
                         </span>
                       </button>

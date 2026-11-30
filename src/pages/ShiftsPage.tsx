@@ -20,6 +20,7 @@ import type {
 import { localizeTaskName, localizeText, translations } from '../i18n/translations';
 import {
   formatDisplayDate,
+  formatTimeRange,
   shiftDateByDays,
   timeToMinutes,
 } from '../utils/scheduling';
@@ -192,7 +193,7 @@ export function ShiftsPage({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-mono text-[11px] tabular-nums text-muted">
-                          {shift.startTime}–{shift.endTime}
+                          {formatTimeRange(shift.startTime, shift.endTime, lang)}
                         </p>
                         <p className="truncate text-[13px] font-medium text-ink">
                           {customer?.name ?? '—'}
@@ -265,7 +266,7 @@ export function ShiftsPage({
                         className={shift.status === 'unassigned' ? 'is-alert' : undefined}
                       >
                         <td className="font-mono text-[12px] tabular-nums whitespace-nowrap text-ink">
-                          {shift.startTime}–{shift.endTime}
+                          {formatTimeRange(shift.startTime, shift.endTime, lang)}
                         </td>
                         <td>
                           <span className="cell-primary">{customer?.name ?? '—'}</span>

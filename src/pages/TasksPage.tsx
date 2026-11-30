@@ -11,7 +11,7 @@ import type {
 import { localizeTaskName, localizeText, textIncludes, translations } from '../i18n/translations';
 import { ShiftStatusIndicator } from '../components/StatusIndicator';
 import { ShiftFormModal } from '../components/ShiftFormModal';
-import { formatDisplayDate, timeToMinutes } from '../utils/scheduling';
+import { formatDisplayDate, formatScheduleStamp, formatTimeRange, timeToMinutes } from '../utils/scheduling';
 
 interface TasksPageProps {
   shifts: CleaningShift[];
@@ -164,7 +164,7 @@ export function TasksPage({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-mono text-[11px] tabular-nums text-muted">
-                        {formatDisplayDate(task.date, lang)} · {task.startTime}–{task.endTime}
+                        {formatScheduleStamp(task.date, task.startTime, task.endTime, lang)}
                       </p>
                       <p className="truncate text-[13px] font-medium text-ink">
                         {localizeTaskName(task.taskName, lang)}
@@ -214,9 +214,9 @@ export function TasksPage({
                     <tr key={task.id} className={task.status === 'unassigned' ? 'is-alert' : undefined}>
                       <td className="whitespace-nowrap">
                         <span className="font-mono text-[12px] tabular-nums text-ink">
-                          {task.startTime}–{task.endTime}
+                          {formatTimeRange(task.startTime, task.endTime, lang)}
                         </span>
-                        <span className="cell-meta">{formatDisplayDate(task.date, lang)}</span>
+                        <span className="cell-meta">{formatDisplayDate(task.date, lang, 'schedule')}</span>
                       </td>
                       <td>
                         <span className="cell-primary">{localizeTaskName(task.taskName, lang)}</span>

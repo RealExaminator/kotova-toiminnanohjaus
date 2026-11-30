@@ -10,7 +10,7 @@ import type {
   ShiftStatus,
 } from '../types/operations';
 import { localizeText, toCanonical, translations } from '../i18n/translations';
-import { validateShiftAssignment } from '../utils/scheduling';
+import { formatDisplayTime, formatEntryDate, formatTimeRange, parseEntryDate, parseEntryTime, validateShiftAssignment } from '../utils/scheduling';
 
 interface ShiftFormModalProps {
   open: boolean;
@@ -37,6 +37,57 @@ const COMMON_SKILLS = [
   'Weekly Deep Cleaning',
 ];
 
+const QUARTER_HOURS = Array.from({ length: 24 * 4 }, (_, index) => {
+  const hours = Math.floor(index / 4);
+  const minutes = (index % 4) * 15;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+});
+
+function timeChoices(current: string): string[] {
+  if (current && !QUARTER_HOURS.includes(current)) {
+    return [...QUARTER_HOURS, current].sort();
+  }
+  return QUARTER_HOURS;
+}
+
+function TimeSelect({
+  id,
+  label,
+  value,
+  placeholder,
+  lang,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  placeholder: string;
+  lang: Language;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div>
+      <label className="field-label" htmlFor={id}>
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={`field tabular-nums ${value ? '' : 'is-placeholder'}`}
+        required
+      >
+        <option value="">{placeholder}</option>
+        {timeChoices(value).map((time) => (
+          <option key={time} value={time}>
+            {formatDisplayTime(time, lang)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export function ShiftFormModal({
   open,
   mode,
@@ -53,12 +104,12 @@ export function ShiftFormModal({
 }: ShiftFormModalProps) {
   const t = translations[lang];
 
-  const [customerId, setCustomerId] = useState(customers[0]?.id ?? '');
-  const [date, setDate] = useState(defaultDate);
-  const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('11:30');
-  const [taskName, setTaskName] = useState('Office Maintenance Cleaning');
-  const [requiredSkill, setRequiredSkill] = useState('Office Cleaning');
+  const [customerId, setCustomerId] = useState('');
+  const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [taskName, setTaskName] = useState('');
+  const [requiredSkill, setRequiredSkill] = useState('');
   const [employeeId, setEmployeeId] = useState<string>('');
   const [status, setStatus] = useState<ShiftStatus>('planned');
   const [instructions, setInstructions] = useState('');
@@ -69,7 +120,7 @@ export function ShiftFormModal({
     setError(null);
     if (mode === 'edit' && initialShift) {
       setCustomerId(initialShift.customerId);
-      setDate(initialShift.date);
+      setDate(formatEntryDate(initialShift.date, lang));
       setStartTime(initialShift.startTime);
       setEndTime(initialShift.endTime);
       setTaskName(initialShift.taskName);
@@ -78,18 +129,17 @@ export function ShiftFormModal({
       setStatus(initialShift.status);
       setInstructions(initialShift.instructions);
     } else {
-      const firstCustomer = customers[0];
-      setCustomerId(firstCustomer?.id ?? '');
-      setDate(defaultDate);
-      setStartTime('09:00');
-      setEndTime('11:30');
-      setTaskName(firstCustomer?.serviceType ?? 'Office Maintenance Cleaning');
-      setRequiredSkill(firstCustomer?.requiredSkills[0] ?? 'Office Cleaning');
+      setCustomerId('');
+      setDate('');
+      setStartTime('');
+      setEndTime('');
+      setTaskName('');
+      setRequiredSkill('');
       setEmployeeId('');
       setStatus('unassigned');
       setInstructions('');
     }
-  }, [open, mode, initialShift, defaultDate, customers]);
+  }, [open, mode, initialShift, lang]);
 
   useEffect(() => {
     if (!open) return;
@@ -119,16 +169,23 @@ export function ShiftFormModal({
 
   const handleCustomerChange = (newCustomerId: string) => {
     setCustomerId(newCustomerId);
-    if (mode === 'create') {
-      const cust = customers.find((c) => c.id === newCustomerId);
-      if (cust && cust.requiredSkills[0]) {
-        setRequiredSkill(cust.requiredSkills[0]);
-      }
-    }
+    setError(null);
   };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const isoDate = parseEntryDate(date, lang);
+    const isoStart = parseEntryTime(startTime);
+    const isoEnd = parseEntryTime(endTime);
+    if (!isoDate) {
+      setError(t.shifts.invalidDate);
+      return;
+    }
+    if (!isoStart || !isoEnd) {
+      setError(t.shifts.invalidTime);
+      return;
+    }
+
     const resolvedEmployeeId = employeeId ? employeeId : null;
     const resolvedStatus: ShiftStatus = resolvedEmployeeId
       ? status === 'unassigned'
@@ -138,9 +195,9 @@ export function ShiftFormModal({
 
     const validation = validateShiftAssignment(
       {
-        date,
-        startTime,
-        endTime,
+        date: isoDate,
+        startTime: isoStart,
+        endTime: isoEnd,
         customerId,
         taskName,
         employeeId: resolvedEmployeeId,
@@ -161,9 +218,9 @@ export function ShiftFormModal({
 
     onSave(
       {
-        date,
-        startTime,
-        endTime,
+        date: isoDate,
+        startTime: isoStart,
+        endTime: isoEnd,
         customerId,
         taskName: toCanonical(taskName),
         requiredSkill,
@@ -241,6 +298,7 @@ export function ShiftFormModal({
               type="text"
               value={localizeText(taskName, lang)}
               onChange={(e) => setTaskName(e.target.value)}
+              placeholder={t.shifts.taskNamePlaceholder}
               className="field"
               required
             />
@@ -253,50 +311,43 @@ export function ShiftFormModal({
               </label>
               <input
                 id="shift-date"
-                type="date"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
                 value={date}
                 onChange={(e) => {
                   setDate(e.target.value);
                   setError(null);
                 }}
+                placeholder={t.shifts.datePlaceholder}
                 className="field tabular-nums"
                 required
               />
             </div>
 
-            <div>
-              <label className="field-label" htmlFor="shift-start">
-                {t.shifts.startTime}
-              </label>
-              <input
-                id="shift-start"
-                type="time"
-                value={startTime}
-                onChange={(e) => {
-                  setStartTime(e.target.value);
-                  setError(null);
-                }}
-                className="field tabular-nums"
-                required
-              />
-            </div>
+            <TimeSelect
+              id="shift-start"
+              label={t.shifts.startTime}
+              value={startTime}
+              placeholder={t.shifts.timePlaceholder}
+              lang={lang}
+              onChange={(value) => {
+                setStartTime(value);
+                setError(null);
+              }}
+            />
 
-            <div>
-              <label className="field-label" htmlFor="shift-end">
-                {t.shifts.endTime}
-              </label>
-              <input
-                id="shift-end"
-                type="time"
-                value={endTime}
-                onChange={(e) => {
-                  setEndTime(e.target.value);
-                  setError(null);
-                }}
-                className="field tabular-nums"
-                required
-              />
-            </div>
+            <TimeSelect
+              id="shift-end"
+              label={t.shifts.endTime}
+              value={endTime}
+              placeholder={t.shifts.timePlaceholder}
+              lang={lang}
+              onChange={(value) => {
+                setEndTime(value);
+                setError(null);
+              }}
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -313,7 +364,7 @@ export function ShiftFormModal({
                 <option value="">{t.shifts.leaveUnassigned}</option>
                 {employees.map((emp) => (
                   <option key={emp.id} value={emp.id}>
-                    {emp.name} ({emp.workHours.start}–{emp.workHours.end} ·{' '}
+                    {emp.name} ({formatTimeRange(emp.workHours.start, emp.workHours.end, lang)} ·{' '}
                     {t.availability[emp.availability]})
                   </option>
                 ))}
@@ -329,7 +380,9 @@ export function ShiftFormModal({
                 value={requiredSkill}
                 onChange={(e) => setRequiredSkill(e.target.value)}
                 className="field"
+                required
               >
+                <option value="">{t.shifts.selectSkill}</option>
                 {COMMON_SKILLS.map((skill) => (
                   <option key={skill} value={skill}>
                     {t.skillLabels[skill] ?? skill}
@@ -368,6 +421,7 @@ export function ShiftFormModal({
               rows={3}
               value={localizeText(instructions, lang)}
               onChange={(e) => setInstructions(e.target.value)}
+              placeholder={t.shifts.instructionsPlaceholder}
               className="field min-h-20 py-2"
             />
           </div>

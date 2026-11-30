@@ -29,9 +29,9 @@ npm run preview
 Sovellus aukeaa suomeksi. Kielen voi vaihtaa yläpalkista (FI / EN).
 
 1. **Yleiskatsaus** näyttää päivän vuorot, henkilöstön tilanteen ja avoimet poikkeamat.
-2. Avaa **Poikkeamat**. Merkitse **Mikko Virtanen** poissaolevaksi tälle päivälle. Hänen keskeneräiset vuoronsa vapautuvat, ja sijaiset näkyvät perusteluineen.
-3. Vahvista sopiva sijaisuus. Onnistuminen jää näkyviin, ja alkuperäinen tekijä säilyy vuoron historiassa.
-4. Avaa **Pohjola Medical Centerin** iltavuoro. Sille ei löydy automaattista sijaista. Syy (pätevyys tai työaika) ja päällekkäiset vuorot näytetään, eikä vuoroa kohdisteta väkisin.
+2. Avaa **Poikkeamat**. Merkitse **Mikko Virtanen** poissaolevaksi tälle päivälle. Hänen keskeneräiset vuoronsa vapautuvat, ja tuuraajat näkyvät perusteluineen.
+3. Merkitse sopiva tuuraaja. Onnistuminen jää näkyviin, ja alkuperäinen tekijä säilyy vuoron historiassa.
+4. Avaa **Pohjola Medical Centerin** iltavuoro. Sille ei löydy automaattista tuuraajaa. Syy (pätevyys tai työaika) ja päällekkäiset vuorot näytetään, eikä vuoroa kohdisteta väkisin.
 5. **Palauta demotiedot** sivupalkista palauttaa alkutilan.
 
 Muutokset tallentuvat tämän selaimen LocalStorageen (`kotova_operations_state_v1`).
@@ -40,10 +40,10 @@ Muutokset tallentuvat tämän selaimen LocalStorageen (`kotova_operations_state_
 
 **Ongelma.** Siivousyrityksen esihenkilön pitää nähdä, kuka on tänään paikalla ja mitkä vuorot ovat auki. Kun työntekijä ilmoittaa äkillisesti poissaolevaksi, päivä pitää järjestää uudelleen ilman, että historia katoaa tai joku päätyy kahteen vuoroon samaan aikaan.
 
-**Ratkaisu.** Demo keskittyy siihen aamuun, jolloin joku ilmoittaa poissaoloista. Kirjaus vapauttaa kyseisen päivän suunnitellut ja käynnissä olevat vuorot. Sijaisehdokkaat järjestetään käytettävyyden, sopimustuntien, pakollisen pätevyyden ja päällekkäisyyksien mukaan. Jos sopivaa sijaista ei ole, syyt näytetään eikä vuoroa kohdisteta väkisin. Vahvistettu sijaisuus pitää alkuperäisen tekijän tallessa. Vuorot, tehtävät, työntekijät ja asiakkaat ovat samassa näkymässä, jotta päätös tehdään päivän tilanteesta eikä erillisestä lomakkeesta.
+**Ratkaisu.** Demo keskittyy siihen aamuun, jolloin joku ilmoittaa poissaoloista. Kirjaus vapauttaa kyseisen päivän suunnitellut ja käynnissä olevat vuorot. Tuuraajaehdokkaat järjestetään käytettävyyden, sopimustuntien, pakollisen pätevyyden ja päällekkäisyyksien mukaan. Jos sopivaa tuuraajaa ei ole, syyt näytetään eikä vuoroa kohdisteta väkisin. Merkitty tuuraaja pitää alkuperäisen tekijän tallessa. Vuorot, tehtävät, työntekijät ja asiakkaat ovat samassa näkymässä, jotta päätös tehdään päivän tilanteesta eikä erillisestä lomakkeesta.
 
-**Valinnat.** React, TypeScript ja Vite. Tila on selaimen LocalStoragessa, joten demoa voi kokeilla ilman palvelinta ja ilman oikeita henkilötietoja. Kohdistussäännöt ovat yhdessä paikassa: työaika, päällekkäisyys ja Medical Hygiene -pätevyys tarkistetaan ennen kuin sijaisuus voidaan vahvistaa. Käyttöliittymä on suomeksi ja englanniksi.
+**Valinnat.** React, TypeScript ja Vite. Tila on selaimen LocalStoragessa, joten demoa voi kokeilla ilman palvelinta ja ilman oikeita henkilötietoja. Kohdistussäännöt ovat yhdessä paikassa: työaika, päällekkäisyys ja Medical Hygiene -pätevyys tarkistetaan ennen kuin tuuraaja voidaan merkitä. Käyttöliittymä on suomeksi ja englanniksi.
 
-**Testaus.** Kävin läpi yleiskatsauksen, työvuorot, tehtävät, työntekijät, asiakkaat ja poikkeamat. Merkitsin Mikko Virtasen poissaolevaksi, kohdistin vapautuneen vuoron sopivalle sijaiselle ja tarkistin Pohjolan iltavuoron, jolle sijaista ei löydy. Kieli, poissaolo ja kohdistus säilyvät selaimen päivityksen yli. Demotietojen palautus tyhjentää kokeilun. `npm run build` tuottaa staattisen version.
+**Testaus.** Kävin läpi yleiskatsauksen, työvuorot, tehtävät, työntekijät, asiakkaat ja poikkeamat. Merkitsin Mikko Virtasen poissaolevaksi, kohdistin vapautuneen vuoron sopivalle tuuraajalle ja tarkistin Pohjolan iltavuoron, jolle tuuraajaa ei löydy. Kieli, poissaolo ja kohdistus säilyvät selaimen päivityksen yli. Demotietojen palautus tyhjentää kokeilun. `npm run build` tuottaa staattisen version.
 
 **Keskeneräistä.** Tila on yhden selaimen paikallinen, ei monen käyttäjän palvelu. Ei kirjautumista, palkanlaskentaa eikä yhteyttä henkilöstö- tai asiakasjärjestelmään. Puhelimen kapea näkymä on toteutettu (valikko, listat, lomakkeet), mutta sitä ei ole käyty läpi oikealla puhelimella.

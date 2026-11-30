@@ -139,16 +139,23 @@ export interface Translations {
     deleteShiftTitle: string;
     deleteShiftConfirm: string;
     selectCustomer: string;
+    selectSkill: string;
     selectEmployee: string;
     leaveUnassigned: string;
     taskName: string;
+    taskNamePlaceholder: string;
     startTime: string;
     endTime: string;
+    datePlaceholder: string;
+    timePlaceholder: string;
+    invalidDate: string;
+    invalidTime: string;
     changeStatus: string;
     noShiftsForDate: string;
     createFirstShift: string;
     filterByStatus: string;
     unassignedWarning: string;
+    instructionsPlaceholder: string;
   };
   tasks: {
     title: string;
@@ -185,6 +192,9 @@ export interface Translations {
     existingShiftsToday: string;
     noOtherShiftsToday: string;
     confirmReplacement: string;
+    chooseShiftsTitle: string;
+    chooseShiftsBody: (name: string) => string;
+    chooseShiftsConfirm: string;
     noReplacementWarningTitle: string;
     noReplacementWarningBody: string;
     manualReviewTitle: string;
@@ -195,9 +205,21 @@ export interface Translations {
     restoreEmployee: string;
     absentOnDate: string;
     selectShiftPrompt: string;
-    demoTipTitle: string;
-    demoTipBody: string;
+    now: string;
+    stepWord: string;
+    currentStepLabel: (step: number, label: string) => string;
+    absenceAlreadyTitle: (name: string) => string;
+    absenceAlreadyBody: string;
+    registerAnotherAbsence: string;
+    manualReviewHint: string;
+    showPerson: string;
     steps: {
+      absence: string;
+      shifts: string;
+      candidates: string;
+      confirm: string;
+    };
+    stepHint: {
       absence: string;
       shifts: string;
       candidates: string;
@@ -205,6 +227,7 @@ export interface Translations {
     };
     assignmentDoneTitle: string;
     assignmentDoneBody: (employee: string, customer: string) => string;
+    assignmentDoneMany: (employee: string, count: number) => string;
     preferredCandidate: string;
     conflictsHeading: string;
   };
@@ -221,7 +244,7 @@ export interface Translations {
   toasts: {
     employeeMarkedAbsent: (name: string, affectedCount: number) => string;
     employeeRestored: (name: string) => string;
-    shiftReassigned: (employeeName: string) => string;
+    shiftReassigned: (employeeName: string, count: number) => string;
     shiftOverlapError: string;
     noSuitableReplacement: string;
     shiftSaved: string;
@@ -345,11 +368,11 @@ export const translations: Record<Language, Translations> = {
       absentEmployees: 'Absent employees',
       unassignedJobs: 'Unassigned jobs',
       exceptionsPanelTitle: 'Open Exceptions',
-      resolveInExceptions: 'Handle in Exceptions',
+      resolveInExceptions: 'Handle exceptions',
       quickMarkAbsence: 'Report Absence',
       noShiftsToday: 'No cleaning shifts scheduled for today.',
       allClearTitle: 'All shifts are covered',
-      allClearSubtitle: 'No employee absences or unassigned shifts require immediate action.',
+      allClearSubtitle: 'No unassigned shifts require immediate action.',
       absenceAlertLabel: 'Reported absence',
       unassignedShiftLabel: 'Unassigned shift',
       availabilityTitle: 'Employee availability',
@@ -400,16 +423,23 @@ export const translations: Record<Language, Translations> = {
       deleteShiftTitle: 'Delete Cleaning Shift',
       deleteShiftConfirm: 'Are you sure you want to permanently delete this cleaning shift?',
       selectCustomer: 'Select customer',
+      selectSkill: 'Select skill',
       selectEmployee: 'Assign employee',
       leaveUnassigned: 'Leave unassigned',
       taskName: 'Cleaning task',
+      taskNamePlaceholder: 'e.g. Lobby and sanitary cleaning',
       startTime: 'Start time',
       endTime: 'End time',
+      datePlaceholder: 'dd/mm/yyyy',
+      timePlaceholder: '--.--',
+      invalidDate: 'Enter the date as dd/mm/yyyy.',
+      invalidTime: 'Enter the time as hh:mm.',
       changeStatus: 'Change status',
       noShiftsForDate: 'No cleaning shifts scheduled for this date.',
       createFirstShift: 'Create Shift',
       filterByStatus: 'Status filter',
       unassignedWarning: 'Requires assignment',
+      instructionsPlaceholder: 'Instructions for this shift',
     },
     tasks: {
       title: 'Cleaning Tasks',
@@ -447,6 +477,10 @@ export const translations: Record<Language, Translations> = {
       existingShiftsToday: 'Shifts on this date',
       noOtherShiftsToday: 'No other shifts scheduled on this date',
       confirmReplacement: 'Assign Replacement',
+      chooseShiftsTitle: 'Choose the shifts',
+      chooseShiftsBody: (name) =>
+        `${name} can cover more than one open shift. Choose which shifts to assign. More than one can be selected.`,
+      chooseShiftsConfirm: 'Assign selected',
       noReplacementWarningTitle: 'No suitable automatic replacement found',
       noReplacementWarningBody:
         'None of the remaining employees meet all availability, working hours, conflict, and qualification rules for this shift. Review the reasons below or inspect staff manually.',
@@ -457,19 +491,33 @@ export const translations: Record<Language, Translations> = {
       noActiveAbsences: 'No absences recorded.',
       restoreEmployee: 'Restore available',
       absentOnDate: 'Absent on',
-      selectShiftPrompt: 'Select an unassigned shift on the left to inspect suitable replacement candidates.',
-      demoTipTitle: 'Ready-to-test scenarios',
-      demoTipBody:
-        'Try marking Mikko Virtanen absent today to see his upcoming shifts turn unassigned with replacement candidates, or inspect the open Pohjola Medical Center evening shift where no automatic replacement exists.',
+      selectShiftPrompt: 'Select an unassigned shift above to inspect suitable replacement candidates.',
+      now: 'Now',
+      stepWord: 'Step',
+      currentStepLabel: (step, label) => `Now on step ${step}: ${label}`,
+      absenceAlreadyTitle: (name) => `${name} is already recorded as absent`,
+      absenceAlreadyBody:
+        'This shift does not need another absence entry. Choose a replacement on the left.',
+      registerAnotherAbsence: 'Register another absence',
+      manualReviewHint: 'Each name is a button. Press a person to open reasons, conflicts, and other shifts.',
+      showPerson: 'Open',
       steps: {
         absence: 'Absence',
         shifts: 'Shifts',
         candidates: 'Candidates',
         confirm: 'Confirm',
       },
+      stepHint: {
+        absence: 'Record who is away so their shifts open for a replacement.',
+        shifts: 'Choose the unassigned shift that needs cover.',
+        candidates: 'Pick a replacement. In the manual review, press a name to open the details.',
+        confirm: 'The replacement is confirmed and the shift is back on the plan.',
+      },
       assignmentDoneTitle: 'Replacement confirmed',
       assignmentDoneBody: (employee, customer) =>
         `${employee} is now assigned to ${customer}. The shift returns to the schedule as planned.`,
+      assignmentDoneMany: (employee, count) =>
+        `${employee} is now assigned to ${count} shifts. They return to the schedule as planned.`,
       preferredCandidate: 'Preferred',
       conflictsHeading: 'Scheduling conflicts',
     },
@@ -491,7 +539,10 @@ export const translations: Record<Language, Translations> = {
           ? `${name} marked absent. ${affectedCount} shift(s) moved to unassigned.`
           : `${name} marked absent.`,
       employeeRestored: (name) => `${name} restored to Available status.`,
-      shiftReassigned: (employeeName) => `Shift successfully reassigned to ${employeeName}.`,
+      shiftReassigned: (employeeName, count) =>
+        count > 1
+          ? `${count} shifts reassigned to ${employeeName}.`
+          : `Shift successfully reassigned to ${employeeName}.`,
       shiftOverlapError: 'Shift contains a scheduling conflict.',
       noSuitableReplacement: 'No suitable replacement employee was found for this shift.',
       shiftSaved: 'Cleaning shift saved successfully.',
@@ -539,7 +590,7 @@ export const translations: Record<Language, Translations> = {
       customer: 'Asiakas',
       location: 'Kohde',
       employee: 'Työntekijä',
-      unassigned: 'Kohdistamaton',
+      unassigned: 'Jakamaton',
       notes: 'Lisätiedot',
       today: 'Tänään',
       tomorrow: 'Huomenna',
@@ -582,7 +633,7 @@ export const translations: Record<Language, Translations> = {
       planned: 'Suunniteltu',
       in_progress: 'Käynnissä',
       completed: 'Valmis',
-      unassigned: 'Kohdistamaton',
+      unassigned: 'Jakamaton',
     },
     absenceReason: {
       sick_leave: 'Sairauspoissaolo',
@@ -613,13 +664,13 @@ export const translations: Record<Language, Translations> = {
       absentEmployees: 'Poissaolevat',
       unassignedJobs: 'Kohdistamattomat työt',
       exceptionsPanelTitle: 'Poikkeamat',
-      resolveInExceptions: 'Käsittele poikkeamissa',
+      resolveInExceptions: 'Käsittele poikkeamia',
       quickMarkAbsence: 'Ilmoita poissaolo',
       noShiftsToday: 'Tälle päivälle ei ole merkitty työvuoroja.',
       allClearTitle: 'Kaikki työvuorot on katettu',
-      allClearSubtitle: 'Avoimia poissaoloja tai kohdistamattomia työvuoroja ei ole.',
+      allClearSubtitle: 'Jakamattomia työvuoroja ei ole.',
       absenceAlertLabel: 'Poissaoloilmoitus',
-      unassignedShiftLabel: 'Kohdistamaton vuoro',
+      unassignedShiftLabel: 'Jakamaton vuoro',
       availabilityTitle: 'Henkilöstön käytettävyys',
       coverageLabel: 'Valmiina tänään',
     },
@@ -668,16 +719,23 @@ export const translations: Record<Language, Translations> = {
       deleteShiftTitle: 'Poista työvuoro',
       deleteShiftConfirm: 'Haluatko varmasti poistaa tämän työvuoron pysyvästi?',
       selectCustomer: 'Valitse asiakas',
+      selectSkill: 'Valitse pätevyys',
       selectEmployee: 'Kohdista työntekijä',
-      leaveUnassigned: 'Jätä kohdistamattomaksi',
+      leaveUnassigned: 'Jätä jakamattomaksi',
       taskName: 'Siivoustehtävä',
+      taskNamePlaceholder: 'Esim. aulatilojen ja saniteettitilojen siivous',
       startTime: 'Alkamisaika',
       endTime: 'Päättymisaika',
+      datePlaceholder: 'pp.kk.vvvv',
+      timePlaceholder: '--.--',
+      invalidDate: 'Kirjoita päivämäärä muodossa pp.kk.vvvv.',
+      invalidTime: 'Kirjoita kellonaika muodossa tt.mm.',
       changeStatus: 'Vaihda tila',
       noShiftsForDate: 'Valitulle päivälle ei ole työvuoroja.',
       createFirstShift: 'Luo työvuoro',
       filterByStatus: 'Tilan suodatus',
       unassignedWarning: 'Vaatii tekijän',
+      instructionsPlaceholder: 'Työohjeet tälle vuorolle',
     },
     tasks: {
       title: 'Tehtävät',
@@ -692,29 +750,33 @@ export const translations: Record<Language, Translations> = {
       todayOnly: 'Vain tänään',
     },
     exceptions: {
-      title: 'Poikkeamat ja sijaishaku',
+      title: 'Poikkeamat ja tuuraajat',
       subtitle: 'Kirjaa äkilliset poissaolot, tunnista vaikutuksen alaiset vuorot ja kohdista korvaava työntekijä.',
       registerAbsenceTitle: 'Vaihe 1: Kirjaa poissaolo',
       registerAbsenceDesc:
-        'Valitse poissaolevaksi ilmoittautunut työntekijä. Kyseisen päivän tulevat työvuorot siirtyvät automaattisesti kohdistamattomiksi ilman että alkuperäinen tieto katoaa.',
+        'Valitse poissaolevaksi ilmoittautunut työntekijä. Kyseisen päivän tulevat työvuorot siirtyvät automaattisesti jakamattomiksi ilman että alkuperäinen tieto katoaa.',
       selectEmployee: 'Työntekijä',
       absenceDate: 'Poissaolopäivä',
       reason: 'Poissaolon syy',
       description: 'Lisätieto (valinnainen)',
-      descriptionPlaceholder: 'Esim. Ilmoitti sairastumisesta klo 07:15, poissa aamu- ja iltapäivävuoroista.',
+      descriptionPlaceholder: 'Esim. Ilmoitti sairastumisesta klo 7.15, poissa aamu- ja iltapäivävuoroista.',
       submitAbsence: 'Merkitse poissaolevaksi ja hae vuorot',
-      affectedShiftsTitle: 'Vaihe 2: Vaikutuksen alaiset ja kohdistamattomat vuorot',
-      noAffectedShifts: 'Ei kohdistamattomia työvuoroja.',
-      unassignedQueueTitle: 'Sijaista odottavat vuorot',
+      affectedShiftsTitle: 'Vaihe 2: Vaikutuksen alaiset ja jakamattomat vuorot',
+      noAffectedShifts: 'Ei jakamattomia työvuoroja.',
+      unassignedQueueTitle: 'Tuuraajaa odottavat vuorot',
       unassignedQueueSubtitle: 'Valitse alla oleva työvuoro arvioidaksesi korvaavat työntekijät.',
       noUnassignedQueue: 'Kaikki työvuorot on tällä hetkellä kohdistettu.',
       replacementCandidatesTitle: 'Vaihe 3: Korvaavat työntekijät',
-      evaluatingFor: 'Haetaan sijaista vuorolle',
+      evaluatingFor: 'Haetaan tuuraajaa vuorolle',
       suitableBadge: 'Sopiva',
       unsuitableBadge: 'Ei sovellu',
       existingShiftsToday: 'Päivän muut vuorot',
       noOtherShiftsToday: 'Ei muita työvuoroja tälle päivälle',
-      confirmReplacement: 'Vahvista sijaisuus',
+      confirmReplacement: 'Merkitse tuuraajaksi',
+      chooseShiftsTitle: 'Valitse työvuorot',
+      chooseShiftsBody: (name) =>
+        `${name} voidaan kohdistaa useampaan avoimeen vuoroon. Valitse, mille vuoroille tuuraaja tulee. Voit valita useamman.`,
+      chooseShiftsConfirm: 'Kohdista valitut',
       noReplacementWarningTitle: 'Sopivaa korvaavaa työntekijää ei löytynyt',
       noReplacementWarningBody:
         'Yksikään vapaa työntekijä ei täytä kaikkia käytettävyys-, työaika-, päällekkäisyys- ja pätevyysehtoja. Tarkista perustelut alta tai selaa henkilöstöä manuaalisesti.',
@@ -725,19 +787,34 @@ export const translations: Record<Language, Translations> = {
       noActiveAbsences: 'Ei kirjattuja poissaoloja.',
       restoreEmployee: 'Palauta käytettäväksi',
       absentOnDate: 'Poissa',
-      selectShiftPrompt: 'Valitse vasemmalta kohdistamaton työvuoro nähdäksesi korvaavat työntekijät.',
-      demoTipTitle: 'Testattavat demotilanteet',
-      demoTipBody:
-        'Merkitse Mikko Virtanen poissaolevaksi tälle päivälle nähdäksesi hänen vuorojensa vapautumisen ja sijaisehdotukset, tai tarkastele Pohjola Medical Centerin iltavuoroa, jolle ei löydy automaattista sijaista.',
+      selectShiftPrompt: 'Valitse yltä jakamaton työvuoro nähdäksesi korvaavat työntekijät.',
+      now: 'Nyt',
+      stepWord: 'Vaihe',
+      currentStepLabel: (step, label) => `Nyt vaihe ${step}: ${label}`,
+      absenceAlreadyTitle: (name) => `${name} on jo kirjattu poissaolevaksi`,
+      absenceAlreadyBody:
+        'Tälle vuorolle ei kirjata poissaoloa uudelleen. Valitse korvaava työntekijä vasemmalta.',
+      registerAnotherAbsence: 'Kirjaa toinen poissaolo',
+      manualReviewHint:
+        'Jokainen nimi on painike. Paina henkilöä, niin perustelut, päällekkäisyydet ja muut vuorot avautuvat.',
+      showPerson: 'Avaa',
       steps: {
         absence: 'Poissaolo',
         shifts: 'Vuorot',
-        candidates: 'Sijaiset',
+        candidates: 'Tuuraajat',
         confirm: 'Vahvistus',
       },
-      assignmentDoneTitle: 'Sijaisuus vahvistettu',
+      stepHint: {
+        absence: 'Kirjaa, kuka on poissa, jotta vuorot vapautuvat tuuraajalle.',
+        shifts: 'Valitse jakamaton vuoro, joka tarvitsee tuuraajan.',
+        candidates: 'Valitse korvaava työntekijä. Manuaalisessa tarkastelussa tiedot avautuvat nimeä painamalla.',
+        confirm: 'Tuuraaja on merkitty ja vuoro on taas suunnitelmassa.',
+      },
+      assignmentDoneTitle: 'Tuuraaja merkitty',
       assignmentDoneBody: (employee, customer) =>
         `${employee} on nyt kohdistettu kohteeseen ${customer}. Vuoro palautuu suunnitelmaan.`,
+      assignmentDoneMany: (employee, count) =>
+        `${employee} on nyt kohdistettu ${count} työvuoroon. Vuorot palautuvat suunnitelmaan.`,
       preferredCandidate: 'Ensisijainen',
       conflictsHeading: 'Päällekkäisyydet',
     },
@@ -749,17 +826,20 @@ export const translations: Record<Language, Translations> = {
       employeeAbsent: (name) => `${name} on merkitty poissaolevaksi eikä hänelle voida kohdistaa uusia vuoroja.`,
       employeeOffDuty: (name) => `${name} on vapaalla eikä ole käytettävissä työvuoroon.`,
       outsideWorkHours: (name, start, end) =>
-        `Työvuoro on työntekijän ${name} normaalin työajan (${start}–${end}) ulkopuolella.`,
+        `Työvuoro on työntekijän ${name} normaalin työajan (klo ${start}–${end}) ulkopuolella.`,
       overlappingShift: (name, conflictTime, customerName) =>
         `Työvuorossa on päällekkäisyys: ${name} on jo vuorossa ${conflictTime} (${customerName}).`,
     },
     toasts: {
       employeeMarkedAbsent: (name, affectedCount) =>
         affectedCount > 0
-          ? `Työntekijä ${name} merkitty poissaolevaksi. ${affectedCount} työvuoroa siirtyi kohdistamattomaksi.`
+          ? `Työntekijä ${name} merkitty poissaolevaksi. ${affectedCount} työvuoroa siirtyi jakamattomaksi.`
           : `Työntekijä ${name} merkitty poissaolevaksi.`,
       employeeRestored: (name) => `Työntekijä ${name} palautettu käytettäväksi.`,
-      shiftReassigned: (employeeName) => `Työvuoro siirretty uudelle työntekijälle (${employeeName}).`,
+      shiftReassigned: (employeeName, count) =>
+        count > 1
+          ? `${count} työvuoroa kohdistettu työntekijälle ${employeeName}.`
+          : `Työvuoro siirretty uudelle työntekijälle (${employeeName}).`,
       shiftOverlapError: 'Työvuorossa on päällekkäisyys.',
       noSuitableReplacement: 'Sopivaa korvaavaa työntekijää ei löytynyt.',
       shiftSaved: 'Työvuoro tallennettu onnistuneesti.',
@@ -827,7 +907,7 @@ const PHRASE_FI: Record<string, string> = {
   'Includes sauna dressing rooms and laundry room floor sanitization.':
     'Sisältää saunan pukuhuoneet ja pesutuvan lattian desinfioinnin.',
   'Coordinate loading dock entry with night security guard after 17:00.':
-    'Sovi lastauslaiturin kulku yövahtimestarin kanssa klo 17:00 jälkeen.',
+    'Sovi lastauslaiturin kulku yövahtimestarin kanssa klo 17.00 jälkeen.',
   'Clean all acoustic glass walls in meeting pods on 4th floor.':
     'Puhdista 4. kerroksen neuvottelutilojen kaikki akustiset lasiseinät.',
   'Vacuum open workspace, empty recycling stations, wipe kitchenettes.':
@@ -864,7 +944,7 @@ const PHRASE_FI: Record<string, string> = {
     'Puhdista kokoustilat ja johtajien oleskelutila perusteellisesti.',
   'Evening sterile clinic hygiene routine.': 'Illan steriili hygieniakierros klinikalla.',
   'Reported fever at 07:30. Unable to cover evening clinic shift.':
-    'Ilmoitti kuumeesta klo 07:30. Ei voi hoitaa klinikan iltavuoroa.',
+    'Ilmoitti kuumeesta klo 7.30. Ei voi hoitaa klinikan iltavuoroa.',
 };
 
 const FI_TO_EN: Record<string, string> = Object.fromEntries(

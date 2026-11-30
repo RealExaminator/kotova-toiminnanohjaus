@@ -1,12 +1,14 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, useRef, type FormEvent } from 'react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
-  Info,
   ShieldAlert,
   UserCheck,
   UserMinus,
+  X,
 } from 'lucide-react';
 import type {
   AbsenceReason,
@@ -20,7 +22,10 @@ import { localizeTaskName, localizeText, translations } from '../i18n/translatio
 import {
   evaluateReplacementCandidates,
   formatDisplayDate,
+  formatScheduleStamp,
+  formatTimeRange,
   timeToMinutes,
+  validateShiftAssignment,
 } from '../utils/scheduling';
 import {
   AvailabilityIndicator,
@@ -43,7 +48,7 @@ interface ExceptionsPageProps {
     description: string;
   }) => string[];
   onAssignReplacement: (
-    shiftId: string,
+    shiftIds: string[],
     employeeId: string,
     allowOverrideConstraints?: boolean
   ) => boolean;
@@ -84,11 +89,23 @@ export function ExceptionsPage({
   );
   const [showManualReview, setShowManualReview] = useState(false);
   const [openManualId, setOpenManualId] = useState<string | null>(null);
+  const [manualPointed, setManualPointed] = useState(false);
+  const manualReviewRef = useRef<HTMLDivElement>(null);
+  const pointTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [absenceFormForced, setAbsenceFormForced] = useState<boolean | null>(null);
   const [assignmentNotice, setAssignmentNotice] = useState<{
     employeeId: string;
     employeeName: string;
     customerName: string;
     shiftId: string;
+    count: number;
+  } | null>(null);
+  const [shiftPicker, setShiftPicker] = useState<{
+    employeeId: string;
+    employeeName: string;
+    allowOverride: boolean;
+    sourceEmployeeId: string;
+    selectedIds: string[];
   } | null>(null);
 
   useEffect(() => {
@@ -103,6 +120,18 @@ export function ExceptionsPage({
       setActiveShiftId('');
     }
   }, [focusedShiftId, unassignedShifts, activeShiftId]);
+
+  useEffect(() => {
+    setAbsenceFormForced(null);
+    setManualPointed(false);
+  }, [activeShiftId]);
+
+  useEffect(
+    () => () => {
+      if (pointTimer.current) clearTimeout(pointTimer.current);
+    },
+    []
+  );
 
   useEffect(() => {
     if (
@@ -139,7 +168,34 @@ export function ExceptionsPage({
   const unsuitableCandidates = candidates.filter((c) => !c.isSuitable);
   const openManual =
     unsuitableCandidates.find((candidate) => candidate.employee.id === openManualId) ?? null;
-  const reached = assignmentNotice ? 4 : activeShift ? 3 : 1;
+  const recordedAbsenceForShift = activeShift
+    ? (absences.find(
+        (item) =>
+          item.employeeId === activeShift.originalEmployeeId && item.date === activeShift.date
+      ) ?? null)
+    : null;
+  const recordedEmployee = recordedAbsenceForShift
+    ? (employees.find((employee) => employee.id === recordedAbsenceForShift.employeeId) ?? null)
+    : null;
+  const absenceFormOpen = absenceFormForced ?? !recordedAbsenceForShift;
+  const currentStep =
+    assignmentNotice != null
+      ? 4
+      : !activeShift
+        ? unassignedShifts.length > 0
+          ? 2
+          : 1
+        : recordedAbsenceForShift
+          ? 3
+          : 1;
+  const stepHint =
+    currentStep === 1
+      ? t.exceptions.stepHint.absence
+      : currentStep === 2
+        ? t.exceptions.stepHint.shifts
+        : currentStep === 3
+          ? t.exceptions.stepHint.candidates
+          : t.exceptions.stepHint.confirm;
 
   const handleRegisterAbsence = (e: FormEvent) => {
     e.preventDefault();
@@ -158,24 +214,113 @@ export function ExceptionsPage({
     }
   };
 
+  const pointAtManualReview = () => {
+    if (pointTimer.current) clearTimeout(pointTimer.current);
+    setManualPointed(false);
+    requestAnimationFrame(() => {
+      setManualPointed(true);
+      manualReviewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    pointTimer.current = setTimeout(() => setManualPointed(false), 2200);
+  };
+
+  const openShiftsFor = (employeeId: string | null | undefined) =>
+    employeeId
+      ? unassignedShifts
+          .filter((shift) => shift.originalEmployeeId === employeeId)
+          .sort(
+            (a, b) =>
+              a.date.localeCompare(b.date) ||
+              timeToMinutes(a.startTime) - timeToMinutes(b.startTime)
+          )
+      : [];
+
+  const finishReplacement = (
+    shiftIds: string[],
+    employeeId: string,
+    employeeName: string,
+    allowOverride: boolean
+  ) => {
+    const ok = onAssignReplacement(shiftIds, employeeId, allowOverride);
+    if (!ok) return;
+    const names = shiftIds
+      .map((id) => shifts.find((shift) => shift.id === id))
+      .filter((shift): shift is CleaningShift => Boolean(shift))
+      .map((shift) => customers.find((customer) => customer.id === shift.customerId)?.name ?? '')
+      .filter(Boolean);
+    setAssignmentNotice({
+      employeeId,
+      employeeName,
+      customerName: names.join(', '),
+      shiftId: shiftIds[0],
+      count: shiftIds.length,
+    });
+    setShiftPicker(null);
+    setShowManualReview(false);
+    setOpenManualId(null);
+  };
+
   const confirmReplacement = (
     employeeId: string,
     employeeName: string,
     allowOverride: boolean
   ) => {
     if (!activeShift) return;
-    const customerName =
-      customers.find((c) => c.id === activeShift.customerId)?.name ?? '';
-    const ok = onAssignReplacement(activeShift.id, employeeId, allowOverride);
-    if (ok) {
-      setAssignmentNotice({
+    const related = openShiftsFor(activeShift.originalEmployeeId);
+    if (related.length > 1 && activeShift.originalEmployeeId) {
+      setShiftPicker({
         employeeId,
         employeeName,
-        customerName,
-        shiftId: activeShift.id,
+        allowOverride,
+        sourceEmployeeId: activeShift.originalEmployeeId,
+        selectedIds: [activeShift.id],
       });
-      setShowManualReview(false);
+      return;
     }
+    finishReplacement([activeShift.id], employeeId, employeeName, allowOverride);
+  };
+
+  const pickerShifts = shiftPicker ? openShiftsFor(shiftPicker.sourceEmployeeId) : [];
+
+  const shiftChoiceReason = (shift: CleaningShift, selectedIds: string[]) => {
+    if (!shiftPicker) return null;
+    const others = selectedIds.filter((id) => id !== shift.id);
+    const working = shifts.map((item) =>
+      others.includes(item.id)
+        ? { ...item, employeeId: shiftPicker.employeeId, status: 'planned' as const, absenceId: null }
+        : item
+    );
+    if (shiftPicker.allowOverride) {
+      const validation = validateShiftAssignment(
+        {
+          date: shift.date,
+          startTime: shift.startTime,
+          endTime: shift.endTime,
+          customerId: shift.customerId,
+          taskName: shift.taskName,
+          employeeId: shiftPicker.employeeId,
+        },
+        working,
+        employees,
+        customers,
+        absences,
+        todayDate,
+        lang,
+        shift.id,
+        { allowOverrideConstraints: true }
+      );
+      return validation.valid ? null : validation.error ?? t.toasts.shiftOverlapError;
+    }
+    const match = evaluateReplacementCandidates(
+      shift,
+      employees,
+      working,
+      absences,
+      todayDate,
+      lang
+    ).find((candidate) => candidate.employee.id === shiftPicker.employeeId);
+    if (!match || match.isSuitable) return null;
+    return match.unsuitableReasons[0] ?? t.toasts.shiftOverlapError;
   };
 
   const steps = [
@@ -194,32 +339,74 @@ export function ExceptionsPage({
         </div>
       </header>
 
-      <div className="step-rail" aria-label={t.exceptions.title}>
-        {steps.map((step) => (
-          <div
-            key={step.n}
-            className={
-              step.n === reached ? 'is-current' : step.n < reached ? 'is-done' : undefined
-            }
-          >
-            <span className="step-index">{step.n}</span>
-            <span className="step-label">{step.label}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex items-start gap-2.5 rounded-md border border-line bg-white px-3 py-2.5 text-[12px] text-ink-2">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-        <p>
-          <span className="font-medium text-ink">{t.exceptions.demoTipTitle}. </span>
-          {t.exceptions.demoTipBody}
+      <div className="step-block">
+        <div className="step-rail" aria-label={t.exceptions.title}>
+          {steps.map((step) => (
+            <div
+              key={step.n}
+              className={
+                step.n === currentStep ? 'is-current' : step.n < currentStep ? 'is-done' : undefined
+              }
+              aria-current={step.n === currentStep ? 'step' : undefined}
+            >
+              <span className="step-index">
+                {step.n < currentStep ? <Check className="h-3 w-3" aria-hidden="true" /> : step.n}
+              </span>
+              <span className="min-w-0">
+                <span className="step-kicker">
+                  {step.n === currentStep ? t.exceptions.now : t.exceptions.stepWord}
+                </span>
+                <span className="step-label">{step.label}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="step-now">
+          <span className="step-now-label">
+            {t.exceptions.currentStepLabel(currentStep, steps[currentStep - 1].label)}
+          </span>
+          <span>{stepHint}</span>
         </p>
       </div>
 
-      <section className="panel">
+      <section className={currentStep === 1 ? 'panel is-step-current' : 'panel'}>
         <div className="panel-header">
           <h2>{t.exceptions.registerAbsenceTitle}</h2>
+          {currentStep === 1 && <span className="step-pill">{t.exceptions.now}</span>}
+          {recordedAbsenceForShift && absenceFormOpen && (
+            <button
+              type="button"
+              onClick={() => setAbsenceFormForced(false)}
+              className="btn btn-secondary btn-sm"
+            >
+              {t.common.close}
+            </button>
+          )}
         </div>
+        {!absenceFormOpen && recordedAbsenceForShift ? (
+          <div className="panel-body flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-ink">
+                {t.exceptions.absenceAlreadyTitle(recordedEmployee?.name ?? '—')}
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-muted">
+                {t.exceptions.absenceAlreadyBody}
+              </p>
+              <p className="mt-1 text-[12px] text-ink-2">
+                {formatDisplayDate(recordedAbsenceForShift.date, lang)}
+                {' · '}
+                {t.absenceReason[recordedAbsenceForShift.reason]}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAbsenceFormForced(true)}
+              className="btn btn-secondary btn-sm"
+            >
+              {t.exceptions.registerAnotherAbsence}
+            </button>
+          </div>
+        ) : (
         <form onSubmit={handleRegisterAbsence} className="panel-body">
           <p className="mb-3 text-[12px] text-muted">{t.exceptions.registerAbsenceDesc}</p>
           <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -302,74 +489,17 @@ export function ExceptionsPage({
             </button>
           </div>
         </form>
-      </section>
-
-      <section className="panel overflow-hidden">
-        <div className="panel-header">
-          <h2>{t.exceptions.activeAbsencesTitle}</h2>
-          <span className="font-mono text-[12px] tabular-nums text-muted">{absences.length}</span>
-        </div>
-        {absences.length === 0 ? (
-          <div className="empty-state">
-            <p>{t.exceptions.noActiveAbsences}</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t.common.employee}</th>
-                  <th>{t.common.date}</th>
-                  <th>{t.exceptions.reason}</th>
-                  <th className="hidden md:table-cell">{t.common.notes}</th>
-                  <th>{t.common.status}</th>
-                  <th className="text-right">{t.common.actions}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {absences.map((abs) => {
-                  const emp = employees.find((e) => e.id === abs.employeeId);
-                  if (!emp) return null;
-                  return (
-                    <tr key={abs.id}>
-                      <td className="cell-primary">{emp.name}</td>
-                      <td className="whitespace-nowrap tabular-nums">
-                        {formatDisplayDate(abs.date, lang)}
-                      </td>
-                      <td>{t.absenceReason[abs.reason]}</td>
-                      <td className="hidden max-w-[240px] truncate md:table-cell">
-                        {abs.description ? localizeText(abs.description, lang) : '—'}
-                      </td>
-                      <td>
-                        <AvailabilityIndicator availability={emp.availability} lang={lang} />
-                      </td>
-                      <td className="text-right">
-                        {emp.availability === 'absent' && (
-                          <button
-                            type="button"
-                            onClick={() => onRestoreEmployee(emp.id)}
-                            className="btn btn-secondary btn-sm"
-                          >
-                            <UserCheck className="h-3.5 w-3.5" />
-                            {t.exceptions.restoreEmployee}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
         )}
       </section>
 
-      <div className="grid items-start gap-4 xl:grid-cols-12">
-        <section className="panel overflow-hidden xl:col-span-5">
+      <section className={`panel overflow-hidden ${currentStep === 2 ? 'is-step-current' : ''}`}>
           <div className="panel-header">
             <h2>{t.exceptions.affectedShiftsTitle}</h2>
-            <span className="font-mono text-[12px] tabular-nums text-muted">
-              {unassignedShifts.length}
+            <span className="flex items-center gap-2">
+              {currentStep === 2 && <span className="step-pill">{t.exceptions.now}</span>}
+              <span className="font-mono text-[12px] tabular-nums text-muted">
+                {unassignedShifts.length}
+              </span>
             </span>
           </div>
           <p className="border-b border-line px-3.5 py-2 text-[12px] text-muted">
@@ -384,7 +514,7 @@ export function ExceptionsPage({
               <p className="font-medium text-ink">{t.exceptions.noUnassignedQueue}</p>
             </div>
           ) : (
-            <ul className="max-h-[640px] divide-y divide-[#eef0f2] overflow-y-auto">
+            <ul className="max-h-72 divide-y divide-[#eef0f2] overflow-y-auto">
               {unassignedShifts.map((shift) => {
                 const customer = customers.find((c) => c.id === shift.customerId);
                 const origEmp = employees.find((e) => e.id === shift.originalEmployeeId);
@@ -399,17 +529,13 @@ export function ExceptionsPage({
                         setShowManualReview(false);
                         setOpenManualId(null);
                       }}
-                      className={`w-full px-3.5 py-3 text-left transition-colors ${
-                        isSelected
-                          ? 'bg-accent-soft/70'
-                          : 'hover:bg-surface-2'
-                      }`}
+                      className={`shift-row ${isSelected ? 'is-current' : ''}`}
+                      aria-current={isSelected ? 'true' : undefined}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="font-mono text-[11px] tabular-nums text-muted">
-                            {formatDisplayDate(shift.date, lang)} · {shift.startTime}–
-                            {shift.endTime}
+                            {formatScheduleStamp(shift.date, shift.startTime, shift.endTime, lang)}
                           </p>
                           <p className="mt-0.5 truncate text-[13px] font-medium text-ink">
                             {customer?.name ?? '—'}
@@ -438,9 +564,13 @@ export function ExceptionsPage({
           )}
         </section>
 
-        <section className="panel xl:col-span-7">
+      <div className="grid items-start gap-4 lg:grid-cols-12">
+        <section
+          className={`panel lg:col-span-7 ${currentStep >= 3 ? 'is-step-current' : ''}`}
+        >
           <div className="panel-header">
             <h2>{t.exceptions.replacementCandidatesTitle}</h2>
+            {currentStep >= 3 && <span className="step-pill">{t.exceptions.now}</span>}
           </div>
 
           {assignmentNotice && (
@@ -451,10 +581,15 @@ export function ExceptionsPage({
                   {t.exceptions.assignmentDoneTitle}
                 </p>
                 <p className="mt-0.5 text-[12px] leading-relaxed text-ink-2">
-                  {t.exceptions.assignmentDoneBody(
-                    assignmentNotice.employeeName,
-                    assignmentNotice.customerName
-                  )}
+                  {assignmentNotice.count > 1
+                    ? t.exceptions.assignmentDoneMany(
+                        assignmentNotice.employeeName,
+                        assignmentNotice.count
+                      )
+                    : t.exceptions.assignmentDoneBody(
+                        assignmentNotice.employeeName,
+                        assignmentNotice.customerName
+                      )}
                 </p>
               </div>
               <button
@@ -479,7 +614,7 @@ export function ExceptionsPage({
                   {customers.find((c) => c.id === activeShift.customerId)?.name}
                 </span>{' '}
                 <span className="font-mono tabular-nums">
-                  {activeShift.startTime}–{activeShift.endTime}
+                  {formatTimeRange(activeShift.startTime, activeShift.endTime, lang)}
                 </span>
                 {' · '}
                 {t.skillLabels[activeShift.requiredSkill] ?? activeShift.requiredSkill}
@@ -497,7 +632,8 @@ export function ExceptionsPage({
                     </p>
                     <button
                       type="button"
-                      onClick={() => setShowManualReview((prev) => !prev)}
+                      onClick={pointAtManualReview}
+                      aria-controls="manual-staff-review"
                       className="btn btn-secondary btn-sm mt-2"
                     >
                       {t.exceptions.manualReviewToggle}
@@ -521,13 +657,21 @@ export function ExceptionsPage({
               ))}
 
               {(suitableCandidates.length === 0 || showManualReview) && (
-                <div className="space-y-2 border-t border-line pt-3">
+                <div
+                  id="manual-staff-review"
+                  ref={manualReviewRef}
+                  tabIndex={-1}
+                  className={`manual-review space-y-2 border-t border-line pt-3 ${
+                    manualPointed ? 'is-pointed' : ''
+                  }`}
+                >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="text-[12px] font-medium text-ink">
                       {t.exceptions.manualReviewTitle} ({unsuitableCandidates.length})
                     </h3>
                     <span className="text-[11px] text-muted">{t.exceptions.forceAssignNote}</span>
                   </div>
+                  <p className="text-[12px] font-medium text-accent">{t.exceptions.manualReviewHint}</p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {unsuitableCandidates.map((cand) => {
                       const open = openManual?.employee.id === cand.employee.id;
@@ -539,11 +683,7 @@ export function ExceptionsPage({
                           onClick={() =>
                             setOpenManualId(open ? null : cand.employee.id)
                           }
-                          className={`rounded-md border px-2.5 py-2 text-left ${
-                            open
-                              ? 'border-accent bg-accent-soft/70'
-                              : 'border-line bg-white hover:border-line-strong hover:bg-surface-2'
-                          }`}
+                          className={`person-tile ${open ? 'is-open' : ''}`}
                         >
                           <span className="flex items-center gap-1.5">
                             <span
@@ -554,8 +694,17 @@ export function ExceptionsPage({
                               {cand.employee.name}
                             </span>
                           </span>
-                          <span className="mt-0.5 block pl-3 text-[11px] tabular-nums text-muted">
-                            {cand.employee.workHours.start}–{cand.employee.workHours.end}
+                          <span className="mt-1 flex items-center justify-between gap-2 pl-3">
+                            <span className="text-[11px] tabular-nums text-muted">
+                              {formatTimeRange(cand.employee.workHours.start, cand.employee.workHours.end, lang)}
+                            </span>
+                            <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-accent">
+                              {open ? t.common.close : t.exceptions.showPerson}
+                              <ChevronDown
+                                className={`h-3.5 w-3.5 ${open ? 'rotate-180' : ''}`}
+                                aria-hidden="true"
+                              />
+                            </span>
                           </span>
                         </button>
                       );
@@ -590,6 +739,211 @@ export function ExceptionsPage({
             </div>
           )}
         </section>
+
+        <section className="panel overflow-hidden lg:col-span-5">
+          <div className="panel-header">
+            <h2>{t.exceptions.activeAbsencesTitle}</h2>
+            <span className="font-mono text-[12px] tabular-nums text-muted">{absences.length}</span>
+          </div>
+          {absences.length === 0 ? (
+            <div className="empty-state">
+              <p>{t.exceptions.noActiveAbsences}</p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-[#eef0f2]">
+              {absences.map((abs) => {
+                const emp = employees.find((e) => e.id === abs.employeeId);
+                if (!emp) return null;
+                return (
+                  <li key={abs.id} className="px-3.5 py-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-medium text-ink">{emp.name}</p>
+                        <p className="mt-0.5 text-[12px] text-ink-2">
+                          <span className="tabular-nums">{formatDisplayDate(abs.date, lang)}</span>
+                          {' · '}
+                          {t.absenceReason[abs.reason]}
+                        </p>
+                        <p className="mt-1 truncate text-[12px] text-muted">
+                          {abs.description ? localizeText(abs.description, lang) : '—'}
+                        </p>
+                      </div>
+                      <AvailabilityIndicator availability={emp.availability} lang={lang} />
+                    </div>
+                    {emp.availability === 'absent' && (
+                      <button
+                        type="button"
+                        onClick={() => onRestoreEmployee(emp.id)}
+                        className="btn btn-secondary btn-sm mt-2"
+                      >
+                        <UserCheck className="h-3.5 w-3.5" />
+                        {t.exceptions.restoreEmployee}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {shiftPicker && (
+        <ShiftChoiceDialog
+          employeeName={shiftPicker.employeeName}
+          shifts={pickerShifts}
+          selectedIds={shiftPicker.selectedIds}
+          customers={customers}
+          lang={lang}
+          reasonFor={(shift) => shiftChoiceReason(shift, shiftPicker.selectedIds)}
+          onToggle={(shiftId) =>
+            setShiftPicker((current) => {
+              if (!current) return current;
+              const selected = current.selectedIds.includes(shiftId)
+                ? current.selectedIds.filter((id) => id !== shiftId)
+                : [...current.selectedIds, shiftId];
+              return { ...current, selectedIds: selected };
+            })
+          }
+          onCancel={() => setShiftPicker(null)}
+          onConfirm={() =>
+            finishReplacement(
+              pickerShifts
+                .filter((shift) => shiftPicker.selectedIds.includes(shift.id))
+                .map((shift) => shift.id),
+              shiftPicker.employeeId,
+              shiftPicker.employeeName,
+              shiftPicker.allowOverride
+            )
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function ShiftChoiceDialog({
+  employeeName,
+  shifts,
+  selectedIds,
+  customers,
+  lang,
+  reasonFor,
+  onToggle,
+  onCancel,
+  onConfirm,
+}: {
+  employeeName: string;
+  shifts: CleaningShift[];
+  selectedIds: string[];
+  customers: Customer[];
+  lang: Language;
+  reasonFor: (shift: CleaningShift) => string | null;
+  onToggle: (shiftId: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const t = translations[lang];
+  const blocked = shifts.some(
+    (shift) => selectedIds.includes(shift.id) && Boolean(reasonFor(shift))
+  );
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onCancel]);
+
+  return (
+    <div
+      className="modal-root"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shift-choice-title"
+      onMouseDown={onCancel}
+    >
+      <div className="modal-card" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="modal-body">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 id="shift-choice-title">{t.exceptions.chooseShiftsTitle}</h3>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
+                {t.exceptions.chooseShiftsBody(employeeName)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onCancel}
+              className="btn btn-quiet btn-icon"
+              aria-label={t.common.cancel}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <ul className="mt-3 space-y-2">
+            {shifts.map((shift) => {
+              const selected = selectedIds.includes(shift.id);
+              const reason = reasonFor(shift);
+              const disabled = !selected && Boolean(reason);
+              const customer = customers.find((item) => item.id === shift.customerId);
+              return (
+                <li key={shift.id}>
+                  <label
+                    className={`shift-choice ${selected ? 'is-current' : ''} ${
+                      disabled ? 'is-disabled' : ''
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={selected}
+                      disabled={disabled}
+                      onChange={() => onToggle(shift.id)}
+                    />
+                    <span className="min-w-0">
+                      <span className="block font-mono text-[11px] tabular-nums text-muted">
+                        {formatScheduleStamp(shift.date, shift.startTime, shift.endTime, lang)}
+                      </span>
+                      <span className="block text-[13px] font-medium text-ink">
+                        {customer?.name ?? '—'}
+                      </span>
+                      <span className="block truncate text-[12px] text-muted">
+                        {localizeTaskName(shift.taskName, lang)}
+                      </span>
+                      {reason && (
+                        <span className="mt-1 block text-[12px] leading-relaxed text-bad">
+                          {reason}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="modal-foot">
+            <button type="button" onClick={onCancel} className="btn btn-secondary">
+              {t.common.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              disabled={selectedIds.length === 0 || blocked}
+              className="btn btn-primary"
+            >
+              {t.exceptions.chooseShiftsConfirm}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -639,7 +993,7 @@ function CandidateCard({
             </span>
           </div>
           <p className="mt-1 text-[11px] text-muted tabular-nums">
-            {employee.workHours.start}–{employee.workHours.end}
+            {formatTimeRange(employee.workHours.start, employee.workHours.end, lang)}
             {' · '}
             {employee.skills.map((s) => t.skillLabels[s] ?? s).join(' · ')}
           </p>
@@ -680,7 +1034,7 @@ function CandidateCard({
               const name = customers.find((c) => c.id === shift.customerId)?.name ?? '';
               return (
                 <li key={shift.id} className="font-mono text-[11px] text-warn tabular-nums">
-                  {shift.startTime}–{shift.endTime}
+                  {formatTimeRange(shift.startTime, shift.endTime, lang)}
                   {name ? ` · ${name}` : ''}
                 </li>
               );
@@ -698,7 +1052,7 @@ function CandidateCard({
             {existingDayShifts
               .map((s) => {
                 const cName = customers.find((c) => c.id === s.customerId)?.name ?? '';
-                return `${s.startTime}–${s.endTime}${cName ? ` (${cName})` : ''}`;
+                return `${formatTimeRange(s.startTime, s.endTime, lang, 'prose')}${cName ? ` (${cName})` : ''}`;
               })
               .join(' · ')}
           </span>
