@@ -46,4 +46,4 @@ Muutokset tallentuvat tämän selaimen LocalStorageen (`kotova_operations_state_
 
 **Testaus.** Kävin läpi yleiskatsauksen, työvuorot, tehtävät, työntekijät, asiakkaat ja poikkeamat. Merkitsin Mikko Virtasen poissaolevaksi, kohdistin vapautuneen vuoron sopivalle tuuraajalle ja tarkistin Pohjolan iltavuoron, jolle tuuraajaa ei löydy. Kieli, poissaolo ja kohdistus säilyvät selaimen päivityksen yli. Demotietojen palautus tyhjentää kokeilun. `npm run build` tuottaa staattisen version.
 
-**Keskeneräistä.** Tila on yhden selaimen paikallinen, ei monen käyttäjän palvelu. Ei kirjautumista, palkanlaskentaa eikä yhteyttä henkilöstö- tai asiakasjärjestelmään. Puhelimen kapea näkymä on toteutettu (valikko, listat, lomakkeet), mutta sitä ei ole käyty läpi oikealla puhelimella.
+**Keskeneräistä.** Tila on yhden selaimen paikallinen, ei monen käyttäjän palvelu. Ei kirjautumista, palkanlaskentaa eikä yhteyttä henkilöstö- tai asiakasjärjestelmään. Puhelimen kapea näkymä on toteutettu (valikko, listat, lomakkeet) ja testattu, mutta demoa ei ole käyty läpi tabletilla.
