@@ -1,6 +1,8 @@
 # Kotova Toiminnanohjaus
 
-Selaimessa kokeiltava minidemo siivousyrityksen päivittäiseen työnjohtoon. Ei kirjautumista, ei API-avainta, ei yhteyttä oikeisiin järjestelmiin. Kaikki esimerkkidata on kuvitteellista.
+Demo: [https://realexaminator.github.io/kotova-toiminnanohjaus/](https://realexaminator.github.io/kotova-toiminnanohjaus/)
+
+Selaimessa kokeiltava minidemo siivousyrityksen päivittäiseen työnjohtoon. Ei kirjautumista, ei API-avainta, ei yhteyttä oikeisiin järjestelmiin. Kaikki esimerkkidata on kuvitteellista. Lähdekoodi: [https://github.com/RealExaminator/kotova-toiminnanohjaus](https://github.com/RealExaminator/kotova-toiminnanohjaus).
 
 ## Käynnistys
 
