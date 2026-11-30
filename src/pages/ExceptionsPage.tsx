@@ -22,7 +22,9 @@ import { localizeTaskName, localizeText, translations } from '../i18n/translatio
 import {
   evaluateReplacementCandidates,
   formatDisplayDate,
+  formatEntryDate,
   formatScheduleStamp,
+  parseEntryDate,
   formatTimeRange,
   timeToMinutes,
   validateShiftAssignment,
@@ -74,8 +76,14 @@ export function ExceptionsPage({
     employees.find((e) => e.id === 'EMP-001')?.id ?? nonAbsentEmployees[0]?.id ?? ''
   );
   const [absenceDate, setAbsenceDate] = useState<string>(todayDate);
+  const [absenceDateText, setAbsenceDateText] = useState(() => formatEntryDate(todayDate, lang));
+  const [absenceDateError, setAbsenceDateError] = useState<string | null>(null);
   const [reason, setReason] = useState<AbsenceReason>('sick_leave');
   const [description, setDescription] = useState<string>('');
+
+  useEffect(() => {
+    setAbsenceDateText(formatEntryDate(absenceDate, lang));
+  }, [absenceDate, lang]);
 
   const unassignedShifts = shifts
     .filter((s) => s.status === 'unassigned' || !s.employeeId)
@@ -199,10 +207,16 @@ export function ExceptionsPage({
 
   const handleRegisterAbsence = (e: FormEvent) => {
     e.preventDefault();
+    const isoDate = parseEntryDate(absenceDateText, lang);
+    if (!isoDate) {
+      setAbsenceDateError(t.shifts.invalidDate);
+      return;
+    }
     if (!selectedEmpId) return;
+    setAbsenceDate(isoDate);
     const affectedIds = onMarkAbsent({
       employeeId: selectedEmpId,
-      date: absenceDate,
+      date: isoDate,
       reason,
       description: description.trim(),
     });
@@ -443,12 +457,25 @@ export function ExceptionsPage({
               </label>
               <input
                 id="exception-date"
-                type="date"
-                value={absenceDate}
-                onChange={(e) => setAbsenceDate(e.target.value)}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                value={absenceDateText}
+                placeholder={t.shifts.datePlaceholder}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setAbsenceDateText(value);
+                  setAbsenceDateError(null);
+                  const iso = parseEntryDate(value, lang);
+                  if (iso) setAbsenceDate(iso);
+                }}
                 className="field tabular-nums"
                 required
+                aria-invalid={absenceDateError ? true : undefined}
               />
+              {absenceDateError && (
+                <p className="mt-1 text-[12px] text-bad">{absenceDateError}</p>
+              )}
             </div>
 
             <div>

@@ -27,7 +27,7 @@ interface OverviewPageProps {
   onOpenMarkAbsent: (employee?: Employee) => void;
 }
 
-type RosterFilter = 'all' | 'working' | 'available' | 'absent' | 'unassigned';
+type RosterFilter = 'all' | 'working' | 'available' | 'absent';
 
 const availabilityRank: Record<EmployeeAvailability, number> = {
   absent: 0,
@@ -71,12 +71,6 @@ export function OverviewPage({
   const availableCount = employees.filter((e) => e.availability === 'available').length;
   const openExceptionsCount = unassignedToday.length;
 
-  const unassignedEmployeeIds = new Set(
-    unassignedToday
-      .map((shift) => shift.originalEmployeeId)
-      .filter((id): id is string => Boolean(id))
-  );
-
   const roster = [...employees].sort(
     (a, b) => availabilityRank[a.availability] - availabilityRank[b.availability]
   );
@@ -85,7 +79,6 @@ export function OverviewPage({
     if (rosterFilter === 'working') return workingTodayIds.has(emp.id);
     if (rosterFilter === 'available') return emp.availability === 'available';
     if (rosterFilter === 'absent') return absentEmployeesToday.some((person) => person.id === emp.id);
-    if (rosterFilter === 'unassigned') return unassignedEmployeeIds.has(emp.id);
     return true;
   });
 
@@ -93,7 +86,6 @@ export function OverviewPage({
     { id: 'working', label: t.dashboard.workingToday, value: workingTodayIds.size },
     { id: 'available', label: t.availability.available, value: availableCount },
     { id: 'absent', label: t.availability.absent, value: absentEmployeesToday.length },
-    { id: 'unassigned', label: t.shiftStatus.unassigned, value: unassignedToday.length },
   ];
 
   const summary = [
@@ -329,8 +321,12 @@ export function OverviewPage({
                     setRosterFilter((current) => (current === item.id ? 'all' : item.id))
                   }
                   className={`filter-stat ${rosterFilter === item.id ? 'is-on' : ''} ${
-                    index % 2 === 0 ? 'border-r border-line' : ''
-                  } ${index < 2 ? 'border-b border-line' : ''}`}
+                    index % 2 === 0 && index + 1 < availabilityFilters.length ? 'border-r border-line' : ''
+                  } ${index < 2 ? 'border-b border-line' : ''} ${
+                    index === availabilityFilters.length - 1 && availabilityFilters.length % 2 === 1
+                      ? 'col-span-2'
+                      : ''
+                  }`}
                 >
                   <span className="text-[11px] leading-snug text-muted">{item.label}</span>
                   <span className="text-[13px] font-semibold tabular-nums text-ink">{item.value}</span>

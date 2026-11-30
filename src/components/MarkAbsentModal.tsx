@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import type { AbsenceReason, Employee, Language } from '../types/operations';
 import { translations } from '../i18n/translations';
+import { formatEntryDate, parseEntryDate } from '../utils/scheduling';
 
 interface MarkAbsentModalProps {
   open: boolean;
@@ -32,18 +33,27 @@ export function MarkAbsentModal({
   const [selectedId, setSelectedId] = useState(
     employee?.id ?? nonAbsent[0]?.id ?? ''
   );
-  const [date, setDate] = useState(todayDate);
+  const [dateText, setDateText] = useState(() => formatEntryDate(todayDate, lang));
+  const [dateError, setDateError] = useState<string | null>(null);
   const [reason, setReason] = useState<AbsenceReason>('sick_leave');
   const [description, setDescription] = useState('');
 
   useEffect(() => {
     if (open) {
       setSelectedId(employee?.id ?? nonAbsent[0]?.id ?? '');
-      setDate(todayDate);
+      setDateText(formatEntryDate(todayDate, lang));
+      setDateError(null);
       setReason('sick_leave');
       setDescription('');
     }
   }, [open, employee, todayDate]);
+
+  useEffect(() => {
+    setDateText((current) => {
+      const parsed = parseEntryDate(current, 'fi') ?? parseEntryDate(current, 'en');
+      return parsed ? formatEntryDate(parsed, lang) : current;
+    });
+  }, [lang]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,9 +77,14 @@ export function MarkAbsentModal({
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!targetEmployee) return;
+    const isoDate = parseEntryDate(dateText, lang);
+    if (!isoDate) {
+      setDateError(t.shifts.invalidDate);
+      return;
+    }
     onConfirm({
       employeeId: targetEmployee.id,
-      date,
+      date: isoDate,
       reason,
       description: description.trim(),
     });
@@ -128,12 +143,20 @@ export function MarkAbsentModal({
             </label>
             <input
               id="absent-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={dateText}
+              placeholder={t.shifts.datePlaceholder}
+              onChange={(e) => {
+                setDateText(e.target.value);
+                setDateError(null);
+              }}
               className="field tabular-nums"
               required
+              aria-invalid={dateError ? true : undefined}
             />
+            {dateError && <p className="mt-1 text-[12px] text-bad">{dateError}</p>}
           </div>
 
           <div>

@@ -11,7 +11,7 @@ import type {
 import { localizeTaskName, localizeText, textIncludes, toCanonical, translations } from '../i18n/translations';
 import { AvailabilityIndicator, ShiftStatusIndicator } from '../components/StatusIndicator';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { formatScheduleStamp, formatTimeRange, timeToMinutes } from '../utils/scheduling';
+import { formatDisplayDate, formatScheduleStamp, formatTimeRange, timeToMinutes } from '../utils/scheduling';
 
 interface EmployeesPageProps {
   employees: Employee[];
@@ -302,7 +302,7 @@ export function EmployeesPage({
                       >
                         <div className="flex items-center justify-between gap-2 font-medium text-bad">
                           <span>{t.absenceReason[abs.reason]}</span>
-                          <span className="font-mono tabular-nums">{abs.date}</span>
+                          <span className="tabular-nums">{formatDisplayDate(abs.date, lang)}</span>
                         </div>
                         {abs.description && (
                           <p className="mt-1 text-ink-2">{localizeText(abs.description, lang)}</p>

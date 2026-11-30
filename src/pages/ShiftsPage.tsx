@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -19,8 +19,9 @@ import type {
 } from '../types/operations';
 import { localizeTaskName, localizeText, translations } from '../i18n/translations';
 import {
-  formatDisplayDate,
+  formatEntryDate,
   formatTimeRange,
+  parseEntryDate,
   shiftDateByDays,
   timeToMinutes,
 } from '../utils/scheduling';
@@ -56,6 +57,20 @@ export function ShiftsPage({
   const t = translations[lang];
 
   const [selectedDate, setSelectedDate] = useState<string>(todayDate);
+  const [dateText, setDateText] = useState(() => formatEntryDate(todayDate, lang));
+
+  useEffect(() => {
+    setDateText(formatEntryDate(selectedDate, lang));
+  }, [selectedDate, lang]);
+
+  const commitDateText = () => {
+    const iso = parseEntryDate(dateText, lang);
+    if (iso) {
+      setSelectedDate(iso);
+      return;
+    }
+    setDateText(formatEntryDate(selectedDate, lang));
+  };
   const [statusFilter, setStatusFilter] = useState<'all' | ShiftStatus>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
@@ -117,12 +132,21 @@ export function ShiftsPage({
           <div className="relative">
             <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
             <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => {
-                if (e.target.value) setSelectedDate(e.target.value);
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={dateText}
+              placeholder={t.shifts.datePlaceholder}
+              aria-label={t.common.date}
+              onChange={(e) => setDateText(e.target.value)}
+              onBlur={commitDateText}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commitDateText();
+                }
               }}
-              className="field w-auto pl-8 tabular-nums"
+              className="field w-[9.5rem] pl-8 tabular-nums"
             />
           </div>
           <button
@@ -140,9 +164,6 @@ export function ShiftsPage({
           >
             {t.common.today}
           </button>
-          <span className="text-[12px] text-muted tabular-nums">
-            {formatDisplayDate(selectedDate, lang)}
-          </span>
         </div>
 
         <div className="segment" role="group" aria-label={t.shifts.filterByStatus}>
