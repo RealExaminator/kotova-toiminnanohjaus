@@ -173,14 +173,14 @@ export function Layout({
                     aria-current={isActive ? 'page' : undefined}
                     className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${
                       isActive
-                        ? 'bg-[#eef1f4] font-medium text-ink'
+                        ? 'bg-navy font-medium text-white'
                         : 'text-ink-2 hover:bg-[#f4f5f7] hover:text-ink'
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <Icon
                         className={`h-3.5 w-3.5 shrink-0 ${
-                          isActive ? 'text-ink' : 'text-faint'
+                          isActive ? 'text-white' : 'text-faint'
                         }`}
                         aria-hidden="true"
                       />

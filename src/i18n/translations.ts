@@ -92,6 +92,7 @@ export interface Translations {
     allClearSubtitle: string;
     absenceAlertLabel: string;
     unassignedShiftLabel: string;
+    unassignedCount: (n: number) => string;
     availabilityTitle: string;
     coverageLabel: string;
   };
@@ -375,6 +376,7 @@ export const translations: Record<Language, Translations> = {
       allClearSubtitle: 'No unassigned shifts require immediate action.',
       absenceAlertLabel: 'Reported absence',
       unassignedShiftLabel: 'Unassigned shift',
+      unassignedCount: (n) => (n === 1 ? '1 unassigned' : `${n} unassigned`),
       availabilityTitle: 'Employee availability',
       coverageLabel: 'Completed today',
     },
@@ -590,7 +592,7 @@ export const translations: Record<Language, Translations> = {
       customer: 'Asiakas',
       location: 'Kohde',
       employee: 'Työntekijä',
-      unassigned: 'Jakamaton',
+      unassigned: 'Tuuraaja puuttuu',
       notes: 'Lisätiedot',
       today: 'Tänään',
       tomorrow: 'Huomenna',
@@ -633,7 +635,7 @@ export const translations: Record<Language, Translations> = {
       planned: 'Suunniteltu',
       in_progress: 'Käynnissä',
       completed: 'Valmis',
-      unassigned: 'Jakamaton',
+      unassigned: 'Tuuraaja puuttuu',
     },
     absenceReason: {
       sick_leave: 'Sairauspoissaolo',
@@ -662,15 +664,17 @@ export const translations: Record<Language, Translations> = {
       workingToday: 'Työvuorossa tänään',
       availableEmployees: 'Käytettävissä olevat',
       absentEmployees: 'Poissaolevat',
-      unassignedJobs: 'Kohdistamattomat työt',
+      unassignedJobs: 'Tuuraaja puuttuu',
       exceptionsPanelTitle: 'Poikkeamat',
       resolveInExceptions: 'Käsittele poikkeamia',
       quickMarkAbsence: 'Ilmoita poissaolo',
       noShiftsToday: 'Tälle päivälle ei ole merkitty työvuoroja.',
       allClearTitle: 'Kaikki työvuorot on katettu',
-      allClearSubtitle: 'Jakamattomia työvuoroja ei ole.',
+      allClearSubtitle: 'Yhdeltäkään työvuorolta ei puutu tuuraajaa.',
       absenceAlertLabel: 'Poissaoloilmoitus',
-      unassignedShiftLabel: 'Jakamaton vuoro',
+      unassignedShiftLabel: 'Tuuraaja puuttuu',
+      unassignedCount: (n) =>
+        n === 1 ? 'Tuuraaja puuttuu 1 vuorolta' : `Tuuraaja puuttuu ${n} vuorolta`,
       availabilityTitle: 'Henkilöstön käytettävyys',
       coverageLabel: 'Valmiina tänään',
     },
@@ -721,7 +725,7 @@ export const translations: Record<Language, Translations> = {
       selectCustomer: 'Valitse asiakas',
       selectSkill: 'Valitse pätevyys',
       selectEmployee: 'Kohdista työntekijä',
-      leaveUnassigned: 'Jätä jakamattomaksi',
+      leaveUnassigned: 'Tuuraaja puuttuu',
       taskName: 'Siivoustehtävä',
       taskNamePlaceholder: 'Esim. aulatilojen ja saniteettitilojen siivous',
       startTime: 'Alkamisaika',
@@ -754,15 +758,15 @@ export const translations: Record<Language, Translations> = {
       subtitle: 'Kirjaa äkilliset poissaolot, tunnista vaikutuksen alaiset vuorot ja kohdista korvaava työntekijä.',
       registerAbsenceTitle: 'Vaihe 1: Kirjaa poissaolo',
       registerAbsenceDesc:
-        'Valitse poissaolevaksi ilmoittautunut työntekijä. Kyseisen päivän tulevat työvuorot siirtyvät automaattisesti jakamattomiksi ilman että alkuperäinen tieto katoaa.',
+        'Valitse poissaolevaksi ilmoittautunut työntekijä. Kyseisen päivän tulevat työvuorot merkitään tilaan Tuuraaja puuttuu. Alkuperäinen tieto säilyy.',
       selectEmployee: 'Työntekijä',
       absenceDate: 'Poissaolopäivä',
       reason: 'Poissaolon syy',
       description: 'Lisätieto (valinnainen)',
       descriptionPlaceholder: 'Esim. Ilmoitti sairastumisesta klo 7.15, poissa aamu- ja iltapäivävuoroista.',
       submitAbsence: 'Merkitse poissaolevaksi ja hae vuorot',
-      affectedShiftsTitle: 'Vaihe 2: Vaikutuksen alaiset ja jakamattomat vuorot',
-      noAffectedShifts: 'Ei jakamattomia työvuoroja.',
+      affectedShiftsTitle: 'Vaihe 2: Vuorot, joilta tuuraaja puuttuu',
+      noAffectedShifts: 'Ei työvuoroja, joilta tuuraaja puuttuu.',
       unassignedQueueTitle: 'Tuuraajaa odottavat vuorot',
       unassignedQueueSubtitle: 'Valitse alla oleva työvuoro arvioidaksesi korvaavat työntekijät.',
       noUnassignedQueue: 'Kaikki työvuorot on tällä hetkellä kohdistettu.',
@@ -787,7 +791,7 @@ export const translations: Record<Language, Translations> = {
       noActiveAbsences: 'Ei kirjattuja poissaoloja.',
       restoreEmployee: 'Palauta käytettäväksi',
       absentOnDate: 'Poissa',
-      selectShiftPrompt: 'Valitse yltä jakamaton työvuoro nähdäksesi korvaavat työntekijät.',
+      selectShiftPrompt: 'Valitse yltä työvuoro, jolta tuuraaja puuttuu, nähdäksesi korvaavat työntekijät.',
       now: 'Nyt',
       stepWord: 'Vaihe',
       currentStepLabel: (step, label) => `Nyt vaihe ${step}: ${label}`,
@@ -806,7 +810,7 @@ export const translations: Record<Language, Translations> = {
       },
       stepHint: {
         absence: 'Kirjaa, kuka on poissa, jotta vuorot vapautuvat tuuraajalle.',
-        shifts: 'Valitse jakamaton vuoro, joka tarvitsee tuuraajan.',
+        shifts: 'Valitse vuoro, jolta tuuraaja puuttuu.',
         candidates: 'Valitse korvaava työntekijä. Manuaalisessa tarkastelussa tiedot avautuvat nimeä painamalla.',
         confirm: 'Tuuraaja on merkitty ja vuoro on taas suunnitelmassa.',
       },
@@ -833,7 +837,7 @@ export const translations: Record<Language, Translations> = {
     toasts: {
       employeeMarkedAbsent: (name, affectedCount) =>
         affectedCount > 0
-          ? `Työntekijä ${name} merkitty poissaolevaksi. ${affectedCount} työvuoroa siirtyi jakamattomaksi.`
+          ? `Työntekijä ${name} merkitty poissaolevaksi. Tuuraaja puuttuu nyt ${affectedCount} työvuorolta.`
           : `Työntekijä ${name} merkitty poissaolevaksi.`,
       employeeRestored: (name) => `Työntekijä ${name} palautettu käytettäväksi.`,
       shiftReassigned: (employeeName, count) =>

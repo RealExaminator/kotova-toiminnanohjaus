@@ -102,7 +102,7 @@ export function OverviewPage({
       value: todayShifts.length,
       hint:
         unassignedToday.length > 0
-          ? `${unassignedToday.length} ${t.shiftStatus.unassigned.toLowerCase()}`
+          ? t.dashboard.unassignedCount(unassignedToday.length)
           : undefined,
       tone: 'default' as const,
       onClick: () => onNavigate('shifts'),
